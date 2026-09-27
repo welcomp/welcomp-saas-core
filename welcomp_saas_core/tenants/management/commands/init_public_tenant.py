@@ -28,16 +28,6 @@ class Command(BaseCommand):
             },
         )
 
-        if created:
-            self.stdout.write(self.style.SUCCESS(f"Tenant público creado: {schema_name}"))
-        else:
-            self.stdout.write(self.style.WARNING(f"Tenant público ya existía: {schema_name}"))
-
-        # Si el tenant no tiene schema real y ya existe en public, esto no crea el esquema.
-        # En proyectos con django-tenants, el schema public ya debe existir antes.
-        public_tenant.auto_create_schema = False
-        public_tenant.save(update_fields=["auto_create_schema"])
-
         Domain.objects.get_or_create(
             domain="localhost",
             defaults={
@@ -62,14 +52,10 @@ class Command(BaseCommand):
         if created:
             user.set_password(password)
             user.save()
-            self.stdout.write(self.style.SUCCESS(f"Superuser creado: {email}"))
-        else:
-            self.stdout.write(self.style.WARNING(f"Usuario ya existía: {email}"))
 
         self.stdout.write(self.style.SUCCESS(
-            "\n✅ Configuración lista\n"
-            "Admin público disponible en:\n"
-            "http://localhost:8000/admin/\n"
+            f"\n✅ Configuración lista\n"
+            f"Admin público disponible en: http://localhost:8000/admin/\n"
             f"Email: {email}\n"
             f"Password: {password}"
         ))
