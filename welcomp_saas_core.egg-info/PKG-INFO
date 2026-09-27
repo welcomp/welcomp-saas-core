@@ -1,0 +1,300 @@
+Metadata-Version: 2.4
+Name: welcomp-saas-core
+Version: 0.1.0
+Summary: Core reutilizable para aplicaciones SaaS multi-tenant con Django.
+Author-email: Welcomp Tecnologia <info@welcomp.com>
+Classifier: Programming Language :: Python :: 3
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Operating System :: OS Independent
+Classifier: Framework :: Django
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: django-tenants
+Requires-Dist: channels
+Requires-Dist: channels-redis
+Requires-Dist: psycopg2-binary
+
+# Welcomp SaaS Core
+
+<p align="center">
+  <img alt="Welcomp SaaS Core" src="https://img.shields.io/badge/Django-Multi%20Tenant-092E20?style=for-the-badge&logo=django" />
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python" />
+  <img alt="License" src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" />
+  <img alt="Status" src="https://img.shields.io/badge/Status-Production%20Ready-blue?style=for-the-badge" />
+</p>
+
+Welcomp SaaS Core es una base reutilizable para construir aplicaciones Django multi-tenant con seguridad, aislamiento por cliente y una capa de permisos clara y extensible.
+
+Está pensado para productos que necesitan crecer con varios clientes, organizaciones o contextos aislados sin duplicar infraestructura ni reforzar la seguridad con soluciones ad hoc.
+
+---
+
+## ¿Qué hace este paquete?
+
+Este proyecto centraliza la base técnica que normalmente se reimplementa en cada solución SaaS:
+
+- aislamiento de datos por tenant
+- gestión de clientes y dominios
+- usuarios con roles definidos
+- acceso controlado por tenant, rol y acción
+- validación para prevenir estados inconsistentes
+- arquitectura preparada para reutilizarse en varios proyectos
+
+La idea es clara: cada proyecto consumidor define su negocio; el core proporciona la infraestructura sólida.
+
+---
+
+## ¿Por qué existe?
+
+Cuando una aplicación empieza como un producto único y luego evoluciona a varios clientes o organizaciones, aparece una necesidad repetida:
+
+- múltiples tenants con datos separados
+- roles distintos por nivel de responsabilidad
+- permisos explícitos y no ambiguos
+- políticas de seguridad centrales
+- facilidad para mantener y actualizar la base compartida
+
+Welcomp SaaS Core resuelve este problema creando una capa reusable e instalable, útil para múltiples proyectos futuros.
+
+---
+
+## Casos de uso ideales
+
+- SaaS multi-tenant
+- plataformas B2B con clientes separados
+- comunidades, memberships o asociaciones segmentadas
+- apps internas con varias organizaciones
+- sistemas con acceso por rol y contexto empresarial
+
+---
+
+## Arquitectura
+
+El diseño está orientado a separar claramente los contextos:
+
+- schema público: administración general de la plataforma
+- schema del tenant: datos aislados por cliente
+- usuarios: identidad + rol + pertenencia a tenant
+- permisos: validación por contexto, rol y acción
+
+```mermaid
+flowchart LR
+    A[Public Admin] --> B[Platform shared context]
+    C[Tenant Admin] --> D[Tenant data]
+    E[Tenant Member] --> D
+    B --> F[Shared platform ops]
+    D --> G[Business logic per tenant]
+```
+
+---
+
+## Modelo de roles
+
+El core define una política de acceso explícita y consistente:
+
+| Rol | Alcance | Requiere tenant | Propósito |
+|---|---|---:|---|
+| `public_admin` | Plataforma | No | Administración global |
+| `tenant_admin` | Tenant | Sí | Gestión del cliente/organización |
+| `tenant_member` | Tenant | Sí | Acceso operativo dentro del tenant |
+
+Reglas clave:
+
+- `public_admin` no debe estar vinculado a un tenant
+- `tenant_admin` debe pertenecer a un tenant
+- `tenant_member` debe pertenecer a un tenant
+- combinaciones inválidas se validan y bloquean en el modelo
+
+---
+
+## Seguridad y permisos
+
+La capa de seguridad está pensada para ser explícita y sostenible:
+
+- validación por tenant activo
+- separación entre acceso global y acceso del tenant
+- permisos por rol y acción
+- reglas de acceso por endpoint o recurso
+- validación del modelo para evitar estados inconsistentes
+
+Esto mejora mucho la predictibilidad del sistema a medida que crece la aplicación.
+
+---
+
+## Filosofía del paquete
+
+Welcomp SaaS Core sigue un enfoque de librería reutilizable:
+
+- el paquete se instala como dependencia
+- el proyecto consumidor guarda la lógica de negocio
+- la infraestructura compartida vive en el core
+- cada proyecto puede extender la base sin forzar una solución propietaria
+- el core puede evolucionar sin romper los apps que lo consumen
+
+Este es el punto diferenciador: no es una app demo, sino una infraestructura de base para productos reales.
+
+---
+
+## Instalación
+
+```bash
+pip install welcomp-saas-core
+```
+
+Instalación local para desarrollo:
+
+```bash
+pip install -e .
+```
+
+---
+
+## Configuración rápida
+
+```python
+INSTALLED_APPS = [
+    "django_tenants",
+    "welcomp_saas_core.tenants.apps.TenantsConfig",
+    "welcomp_saas_core.users.apps.UsersConfig",
+    # apps del proyecto consumidor
+]
+
+AUTH_USER_MODEL = "users.CustomUser"
+TENANT_MODEL = "tenants.Client"
+TENANT_DOMAIN_MODEL = "tenants.Domain"
+PUBLIC_SCHEMA_NAME = "public"
+```
+
+```python
+MIDDLEWARE = [
+    "django_tenants.middleware.main.TenantMainMiddleware",
+    # resto del middleware
+]
+```
+
+---
+
+## Uso básico
+
+### Crear un tenant
+
+```python
+from welcomp_saas_core.tenants.models import Client
+
+client = Client.objects.create(
+    schema_name="cliente_demo",
+    name="Cliente Demo",
+)
+```
+
+### Crear un usuario con tenant
+
+```python
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+user = User.objects.create_user(
+    email="admin@cliente-demo.com",
+    password="secret123",
+    tenant=client,
+)
+```
+
+### Asignar rol de administrador
+
+```python
+from django.contrib.auth.models import Group
+
+admin_group, _ = Group.objects.get_or_create(name=User.TENANT_ADMIN_ROLE)
+user.groups.add(admin_group)
+```
+
+### Consultar permisos
+
+```python
+user.is_tenant_admin
+user.is_tenant_member
+user.has_tenant_role("tenant_admin")
+user.is_public_admin
+```
+
+---
+
+## Estructura del proyecto
+
+```text
+welcomp_saas_core/
+    authentication/
+    authorization/
+    core/
+    tenants/
+    users/
+```
+
+### Módulos principales
+
+- `tenants`: modelos de tenant, dominio y contexto multi-tenant
+- `users`: usuario personalizado, roles y validaciones
+- `authentication`: flujo autenticación y tokens
+- `authorization`: permisos y reglas de acceso
+- `core`: utilidades reutilizables para infrastructure base
+
+---
+
+## Principios de diseño
+
+- reutilización por paquete, no copia de lógica
+- claridad de roles y acceso
+- separación entre infraestructura y negocio
+- validación fuerte del modelo
+- preparación para crecimiento de varios productos
+- seguridad consistente por default
+
+---
+
+## Estado del proyecto
+
+La base ya incluye una capa funcional para:
+
+- autenticación consciente del tenant
+- aislamiento por cliente
+- validación de roles y pertenencia
+- control de permisos por rol y acción
+- administración pública vs administración por tenant
+- extensibilidad para múltiples proyectos
+
+---
+
+## Roadmap
+
+Las siguientes evoluciones naturales son:
+
+- facturación y suscripciones por tenant
+- auditoría y trazabilidad de acciones
+- permisos finos por recurso
+- subtenants o jerarquías de organización
+- límites y cuotas por plan
+- dashboards administrativos globales
+- webhooks e integraciones
+- SSO / OAuth
+
+---
+
+## Licencia
+
+Este proyecto está pensado para ser reutilizado, extendido y distribuido dentro de productos empresariales o SaaS. Ajusta la licencia según tu estrategia de publicación y distribución.
+
+---
+
+## Resumen ejecutivo
+
+Welcomp SaaS Core es una infraestructura multi-tenant reutilizable para Django, diseñada para ayudar a construir productos seguros, escalables y preparados para crecer con múltiples clientes sin duplicar la lógica base en cada proyecto.
+
+Su valor real no está en un caso de uso único, sino en convertir la capa de tenancy, usuarios, seguridad y permisos en una base común, mantenible y reutilizable para proyectos futuros.
+
+---
+
+## Posicionamiento del producto
+
+Welcomp SaaS Core es una capa de infraestructura SaaS para Django, creada para equipos que desean acelerar la construcción de productos multi-tenant sin reinventar la base de seguridad y arquitectura cada vez que lanzan un nuevo cliente o aplicación.

@@ -1,0 +1,162 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
+from django.db import connection
+from django_tenants.test.cases import TenantTestCase
+from django_tenants.utils import schema_context
+
+from welcomp_saas_core.tenants.models import Client
+from welcomp_saas_core.users.permissions import TenantRolePermission
+
+
+class TenantPermissionBackendTests(TenantTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.User = get_user_model()
+
+    def setUp(self):
+        super().setUp()
+        with schema_context('public'):
+            self.tenant = Client.objects.create(schema_name='tenant_perm_test', name='Tenant Perms')
+
+    def test_user_with_group_permission_has_perm_in_current_tenant(self):
+        with schema_context('public'):
+            user = self.User.objects.create_user(
+                email='tenant.user@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+
+        connection.set_tenant(self.tenant)
+        try:
+            permission = Permission.objects.filter(content_type__model='group').first()
+            self.assertIsNotNone(permission, 'Debe existir al menos un permiso de Django en el tenant')
+
+            group = Group.objects.create(name='Tenant Admin')
+            group.permissions.add(permission)
+            user.groups.add(group)
+
+            self.assertTrue(user.has_perm(f'{permission.content_type.app_label}.{permission.codename}'))
+        finally:
+            connection.set_schema_to_public()
+
+    def test_user_without_group_permission_does_not_have_perm(self):
+        with schema_context('public'):
+            user = self.User.objects.create_user(
+                email='tenant.user2@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+
+        connection.set_tenant(self.tenant)
+        try:
+            permission = Permission.objects.filter(content_type__model='group').first()
+            self.assertIsNotNone(permission)
+            self.assertFalse(user.has_perm(f'{permission.content_type.app_label}.{permission.codename}'))
+        finally:
+            connection.set_schema_to_public()
+
+    def test_explicit_tenant_role_helpers_work(self):
+        with schema_context('public'):
+            user = self.User.objects.create_user(
+                email='tenant.role@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+
+        connection.set_tenant(self.tenant)
+        try:
+            tenant_admin_group, _ = Group.objects.get_or_create(name=self.User.TENANT_ADMIN_ROLE)
+            user.groups.add(tenant_admin_group)
+
+            self.assertTrue(user.is_tenant_admin)
+            self.assertTrue(user.has_tenant_role('tenant_admin'))
+            self.assertFalse(user.has_tenant_role('public_admin'))
+            self.assertTrue(user.has_tenant_role('tenant_member'))
+        finally:
+            connection.set_schema_to_public()
+
+    def test_explicit_endpoint_role_permission_works(self):
+        with schema_context('public'):
+            admin_user = self.User.objects.create_user(
+                email='tenant.admin.role@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+            member_user = self.User.objects.create_user(
+                email='tenant.member.role@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+
+        connection.set_tenant(self.tenant)
+        try:
+            admin_group, _ = Group.objects.get_or_create(name=self.User.TENANT_ADMIN_ROLE)
+            member_group, _ = Group.objects.get_or_create(name=self.User.TENANT_MEMBER_ROLE)
+            admin_user.groups.add(admin_group)
+            member_user.groups.add(member_group)
+
+            class DummyView:
+                required_role = 'admin'
+
+            self.assertTrue(TenantRolePermission().has_permission(type('Req', (), {'user': admin_user, 'tenant': self.tenant, 'is_authenticated': True})(), DummyView()))
+            self.assertFalse(TenantRolePermission().has_permission(type('Req', (), {'user': member_user, 'tenant': self.tenant, 'is_authenticated': True})(), DummyView()))
+        finally:
+            connection.set_schema_to_public()
+
+    def test_explicit_http_method_policy_is_resolved_by_view_mapping(self):
+        with schema_context('public'):
+            admin_user = self.User.objects.create_user(
+                email='tenant.admin.method@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+            member_user = self.User.objects.create_user(
+                email='tenant.member.method@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+
+        connection.set_tenant(self.tenant)
+        try:
+            admin_group, _ = Group.objects.get_or_create(name=self.User.TENANT_ADMIN_ROLE)
+            member_group, _ = Group.objects.get_or_create(name=self.User.TENANT_MEMBER_ROLE)
+            admin_user.groups.add(admin_group)
+            member_user.groups.add(member_group)
+
+            class DummyView:
+                role_by_action = {
+                    'GET': 'member',
+                    'POST': 'admin',
+                }
+
+            request_for_member = type('Req', (), {'user': member_user, 'tenant': self.tenant, 'method': 'POST', 'is_authenticated': True})()
+            request_for_admin = type('Req', (), {'user': admin_user, 'tenant': self.tenant, 'method': 'POST', 'is_authenticated': True})()
+
+            self.assertFalse(TenantRolePermission().has_permission(request_for_member, DummyView()))
+            self.assertTrue(TenantRolePermission().has_permission(request_for_admin, DummyView()))
+        finally:
+            connection.set_schema_to_public()
+
+    def test_public_admin_cannot_be_linked_to_a_tenant(self):
+        with schema_context('public'):
+            user = self.User(
+                email='public.admin.invalid@example.com',
+                tenant=self.tenant,
+                is_public_admin=True,
+            )
+
+            with self.assertRaisesMessage(Exception, 'public_admin'):
+                user.clean()
+
+    def test_tenant_roles_require_a_tenant(self):
+        with schema_context('public'):
+            user = self.User.objects.create_user(
+                email='tenant.admin.missing@example.com',
+                password='secret123',
+                tenant=None,
+            )
+            user.groups.add(Group.objects.get_or_create(name=self.User.TENANT_ADMIN_ROLE)[0])
+
+            with self.assertRaisesMessage(Exception, 'tenant'):
+                user.clean()

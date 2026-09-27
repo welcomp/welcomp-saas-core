@@ -1,0 +1,114 @@
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin, GroupAdmin as DefaultGroupAdmin
+from django.contrib.auth.models import Group
+from django.db import connection
+from .models import CustomUser
+
+# --- GESTIÓN DE USUARIOS CONSCIENTE DEL CONTEXTO ---
+
+class CustomUserAdmin(UserAdmin):
+    """
+    Configuración del admin para nuestro CustomUser.
+    Se adapta si está en el admin público o en el de un tenant y según el rol del usuario.
+    """
+    list_display = ('email', 'first_name', 'last_name', 'is_staff', 'tenant')
+    search_fields = ('email', 'first_name', 'last_name')
+    ordering = ('email',)
+
+    add_fieldsets = (
+        (None, {
+            'classes': ('wide',),
+            'fields': ('email', 'password', 'password2'),
+        }),
+    )
+
+    def has_module_permission(self, request):
+        if request.user.is_superuser:
+            return True
+        if connection.schema_name == 'public':
+            return bool(request.user.is_public_admin)
+        return bool(request.user.is_tenant_admin)
+
+    def has_view_or_change_permission(self, request, obj=None):
+        return self.has_module_permission(request)
+
+    def has_add_permission(self, request):
+        return self.has_module_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return self.has_module_permission(request)
+
+    def get_queryset(self, request):
+        """
+        Filtra los usuarios que se muestran en la lista del admin.
+        Esta es la principal medida de seguridad para el aislamiento de tenants.
+        """
+        qs = super().get_queryset(request)
+
+        if request.user.is_superuser:
+            return qs
+
+        if connection.schema_name == 'public':
+            if request.user.is_public_admin:
+                return qs
+            return qs.none()
+
+        if request.user.is_tenant_admin:
+            return qs.filter(tenant=request.tenant)
+
+        return qs.none()
+
+    def get_fieldsets(self, request, obj=None):
+        fs_personal = ('Personal info', {'fields': ('first_name', 'last_name')})
+        fs_dates = ('Important dates', {'fields': ('last_login', 'date_joined')})
+
+        if request.user.is_superuser or request.user.is_public_admin:
+            fs_permissions = ('Permissions', {
+                'fields': ('is_active', 'is_staff', 'is_superuser', 'is_public_admin', 'groups', 'user_permissions')
+            })
+        elif request.user.is_tenant_admin:
+            fs_permissions = ('Permissions', {
+                'fields': ('is_active', 'is_staff', 'groups')
+            })
+        else:
+            fs_permissions = ('Permissions', {
+                'fields': ('is_active', 'groups')
+            })
+
+        base_fieldsets = (
+            (None, {'fields': ('email', 'password')}),
+            fs_personal,
+            fs_permissions,
+            fs_dates,
+        )
+
+        if connection.schema_name == 'public':
+            return base_fieldsets + (('Tenant', {'fields': ('tenant',)}),)
+
+        return base_fieldsets
+
+    def save_model(self, request, obj, form, change):
+        if connection.schema_name != 'public':
+            obj.tenant = request.tenant
+        super().save_model(request, obj, form, change)
+
+# --- GESTIÓN DE GRUPOS RESTRINGIDA ---
+
+class CustomGroupAdmin(DefaultGroupAdmin):
+    """
+    Configuración de admin para Grupos que restringe la edición a los superusuarios.
+    """
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+# --- REGISTRO FINAL EN EL ADMIN SITE ---
+
+admin.site.register(CustomUser, CustomUserAdmin)
+admin.site.unregister(Group)
+admin.site.register(Group, CustomGroupAdmin)
