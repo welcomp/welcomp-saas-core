@@ -23,11 +23,14 @@ class CustomUserAdmin(UserAdmin):
     )
 
     def has_module_permission(self, request):
+        if not getattr(request.user, 'is_authenticated', False):
+            return False
+
         if request.user.is_superuser:
             return True
         if connection.schema_name == 'public':
-            return bool(request.user.is_public_admin)
-        return bool(request.user.is_tenant_admin)
+            return bool(getattr(request.user, 'is_public_admin', False))
+        return bool(getattr(request.user, 'is_tenant_admin', False))
 
     def has_view_or_change_permission(self, request, obj=None):
         return self.has_module_permission(request)
@@ -43,30 +46,36 @@ class CustomUserAdmin(UserAdmin):
         Filtra los usuarios que se muestran en la lista del admin.
         Esta es la principal medida de seguridad para el aislamiento de tenants.
         """
+        if not getattr(request.user, 'is_authenticated', False):
+            return self.model.objects.none()
+
         qs = super().get_queryset(request)
 
         if request.user.is_superuser:
             return qs
 
         if connection.schema_name == 'public':
-            if request.user.is_public_admin:
+            if getattr(request.user, 'is_public_admin', False):
                 return qs
             return qs.none()
 
-        if request.user.is_tenant_admin:
+        if getattr(request.user, 'is_tenant_admin', False):
             return qs.filter(tenant=request.tenant)
 
         return qs.none()
 
     def get_fieldsets(self, request, obj=None):
+        if not getattr(request.user, 'is_authenticated', False):
+            return ()
+
         fs_personal = ('Personal info', {'fields': ('first_name', 'last_name')})
         fs_dates = ('Important dates', {'fields': ('last_login', 'date_joined')})
 
-        if request.user.is_superuser or request.user.is_public_admin:
+        if request.user.is_superuser or getattr(request.user, 'is_public_admin', False):
             fs_permissions = ('Permissions', {
                 'fields': ('is_active', 'is_staff', 'is_superuser', 'is_public_admin', 'groups', 'user_permissions')
             })
-        elif request.user.is_tenant_admin:
+        elif getattr(request.user, 'is_tenant_admin', False):
             fs_permissions = ('Permissions', {
                 'fields': ('is_active', 'is_staff', 'groups')
             })
@@ -99,13 +108,13 @@ class CustomGroupAdmin(DefaultGroupAdmin):
     Configuración de admin para Grupos que restringe la edición a los superusuarios.
     """
     def has_add_permission(self, request):
-        return request.user.is_superuser
+        return bool(getattr(request.user, 'is_authenticated', False)) and bool(request.user.is_superuser)
 
     def has_change_permission(self, request, obj=None):
-        return request.user.is_superuser
+        return bool(getattr(request.user, 'is_authenticated', False)) and bool(request.user.is_superuser)
 
     def has_delete_permission(self, request, obj=None):
-        return request.user.is_superuser
+        return bool(getattr(request.user, 'is_authenticated', False)) and bool(request.user.is_superuser)
 
 # --- REGISTRO FINAL EN EL ADMIN SITE ---
 
