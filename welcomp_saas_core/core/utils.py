@@ -1,3 +1,4 @@
+from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import connection, models
@@ -67,6 +68,7 @@ class TenantScopedAdminMixin(admin.ModelAdmin):
             form.base_fields["tenant"].queryset = form.base_fields["tenant"].queryset.filter(pk=tenant.pk)
             form.base_fields["tenant"].initial = tenant
             form.base_fields["tenant"].disabled = True
+            form.base_fields["tenant"].widget = forms.HiddenInput()
 
         return form
 

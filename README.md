@@ -103,6 +103,28 @@ La capa de seguridad está diseñada para ser explícita, mantenible y segura po
 - autenticación JWT con contexto del tenant
 - control centralizado para prevenir fugas entre clientes
 
+### Patrón reutilizable para modelos de negocio
+
+Los modelos de negocio de cada consumidor deben heredar del mixin del core para asegurar que cada registro siempre pertenezca a un tenant válido:
+
+```python
+from welcomp_saas_core.core.utils import TenantScopedModelMixin
+
+class Device(TenantScopedModelMixin):
+    name = models.CharField(max_length=120)
+    mqtt_topic = models.CharField(max_length=255)
+```
+
+El `TenantScopedAdminMixin` del core resuelve la parte administrativa sin exponer el tenant al usuario final:
+
+- fija el tenant actual desde la request del usuario
+- valida que el tenant sea el correcto
+- deshabilita el campo para evitar cambios accidentales
+- oculta visualmente el campo usando `HiddenInput()`
+- mantiene el valor en el formulario para que las validaciones del modelo sigan funcionando
+
+Esto evita errores comunes de Django donde se elimina el campo `tenant` del form y luego la validación del modelo falla porque ese campo ya no existe en la UI.
+
 ---
 
 ## Filosofía del paquete
