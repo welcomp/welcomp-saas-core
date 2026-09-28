@@ -73,10 +73,7 @@ class TenantModelBackend(ModelBackend):
 
 
 class TenantPermissionBackend(BaseBackend):
-    """
-    Backend de permisos por tenant.
-    Evalúa los permisos de los grupos asociados al tenant actual.
-    """
+    """Evalúa los permisos otorgados mediante grupos en el tenant actual."""
     supports_object_permissions = False
     supports_anonymous_user = False
 

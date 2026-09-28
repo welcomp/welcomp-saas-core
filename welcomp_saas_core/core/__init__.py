@@ -1,3 +1,3 @@
-"""Shared utilities for the multi-tenant SaaS core package."""
+"""Utilidades compartidas del paquete core para SaaS multiinquilino."""
 
 __all__ = []

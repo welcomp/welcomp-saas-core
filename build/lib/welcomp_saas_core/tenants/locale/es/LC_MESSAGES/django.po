@@ -1,0 +1,237 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-28 17:11-0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? "
+"1 : 2;\n"
+#: .\admin.py:28
+msgid "Basic information"
+msgstr ""
+
+#: .\admin.py:30
+msgid ""
+"Schema names must contain 1 to 63 characters and cannot start with \"pg_\"."
+msgstr ""
+
+#: .\admin.py:32
+msgid "Subscription"
+msgstr ""
+
+#: .\management\commands\init_public_tenant.py:10
+msgid ""
+"Create the public tenant and localhost domain for the platform administrator."
+msgstr ""
+
+#: .\management\commands\init_public_tenant.py:58
+#, python-format
+msgid ""
+"\n"
+"Setup complete.\n"
+"Public admin available at: http://localhost:8000/admin/\n"
+"Email: %(email)s\n"
+"Password: %(password)s"
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:13
+msgid "Create a tenant, domain, first administrator, groups, and permissions."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:16
+msgid "Schema name for the new tenant."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:17
+msgid "Public name of the tenant."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:18
+msgid "Primary domain for the tenant."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:19
+msgid "Email address for the tenant administrator."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:28
+#, python-format
+msgid "Enter the password for user '%(email)s': "
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:31
+msgid "The password cannot be empty."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:36
+#, python-format
+msgid "Schema '%(schema)s' already exists."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:39
+#, python-format
+msgid "Creating tenant '%(name)s' with schema '%(schema)s'..."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:45
+#, python-format
+msgid "Domain '%(domain)s' already exists."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:49
+#, python-format
+msgid "Domain '%(domain)s' created and linked."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:56
+#, python-format
+msgid "A user with email '%(email)s' already exists."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:66
+#, python-format
+msgid "Administrator '%(email)s' created and linked to tenant '%(name)s'."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:74
+#, python-format
+msgid "Switching to schema '%(schema)s' to create groups and permissions..."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:94
+#, python-format
+msgid "Administrator permissions assigned to group '%(group)s'."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:101
+#, python-format
+msgid ""
+"User '%(email)s' added to tenant groups '%(admin_group)s' and "
+"'%(member_group)s'."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:111
+msgid "Restored the 'public' schema context."
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:114
+#, python-format
+msgid "Tenant creation failed: %(error)s"
+msgstr ""
+
+#: .\management\commands\provision_tenant.py:117
+#, python-format
+msgid ""
+"\n"
+"Setup complete. Tenant '%(name)s' is ready at http://%(domain)s:8000/admin/"
+msgstr ""
+
+#: .\management\commands\setup_demo.py:15
+msgid "Create demo tenants with sample data for testing."
+msgstr ""
+
+#: .\management\commands\setup_demo.py:23
+msgid "Creating the public tenant for admin access..."
+msgstr ""
+
+#: .\management\commands\setup_demo.py:40
+msgid "Public tenant created for http://localhost:8000/admin\n"
+msgstr ""
+
+#: .\management\commands\setup_demo.py:44
+msgid "Public tenant already exists; skipping.\n"
+msgstr ""
+
+#: .\management\commands\setup_demo.py:67
+#, python-format
+msgid "Tenant \"%(name)s\" already exists; skipping."
+msgstr ""
+
+#: .\management\commands\setup_demo.py:72
+#, python-format
+msgid "Creating tenant: %(name)s"
+msgstr ""
+
+#: .\management\commands\setup_demo.py:105
+#, python-format
+msgid ""
+"Created tenant \"%(name)s\"\n"
+"   URL: http://%(domain)s:8000\n"
+"   Demo user: demo / demo123"
+msgstr ""
+
+#: .\management\commands\setup_demo.py:115
+msgid ""
+"\n"
+"\n"
+"Demo setup complete!\n"
+"Demo credentials (same for both tenants):\n"
+"   Username: demo\n"
+"   Password: demo123\n"
+"\n"
+"Access points:\n"
+"   Admin panel: http://localhost:8000/admin/\n"
+"   School 1 API: http://school1.localhost:8000/api/\n"
+"   School 2 API: http://school2.localhost:8000/api/\n"
+"\n"
+"To get JWT tokens, POST to: http://school1.localhost:8000/api/token/\n"
+"   with {\"username\": \"demo\", \"password\": \"demo123\"}\n"
+"\n"
+"To create an admin superuser: python manage.py createsuperuser"
+msgstr ""
+
+#: .\models.py:14
+msgid "Name"
+msgstr ""
+
+#: .\models.py:14
+msgid "Tenant name (for example, 'School 1')."
+msgstr ""
+
+#: .\models.py:15
+msgid "Created on"
+msgstr ""
+
+#: .\models.py:16
+msgid "Paid until"
+msgstr ""
+
+#: .\models.py:16
+msgid "Subscription end date."
+msgstr ""
+
+#: .\models.py:17
+msgid "On trial"
+msgstr ""
+
+#: .\models.py:17
+msgid "Whether this tenant is on a trial."
+msgstr ""
+
+#: .\models.py:27
+msgid "tenant"
+msgstr ""
+
+#: .\models.py:28
+msgid "tenants"
+msgstr ""
+
+#: .\models.py:41
+msgid "domain"
+msgstr ""
+
+#: .\models.py:42
+msgid "domains"
+msgstr ""

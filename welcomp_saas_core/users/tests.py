@@ -1,13 +1,66 @@
+from unittest.mock import patch
+
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
-from django.db import connection
+from django.db import OperationalError, connection
+from django.http import HttpResponse
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django_tenants.test.cases import TenantTestCase
-from django_tenants.utils import schema_context
+from django_tenants.utils import get_public_schema_name, schema_context
 
+from welcomp_saas_core.authentication.middleware import TenantJWTValidationMiddleware
 from welcomp_saas_core.tenants.models import Client
 from welcomp_saas_core.users.admin import CustomUserAdmin
 from welcomp_saas_core.users.permissions import TenantRolePermission
+
+
+class TenantJWTValidationMiddlewareTests(SimpleTestCase):
+    def test_invalid_tenant_claim_keeps_public_schema(self):
+        connection.set_schema_to_public()
+        request = RequestFactory().get('/admin/login/')
+        request.META['HTTP_AUTHORIZATION'] = 'Bearer invalid-token'
+        request.user = None
+
+        with patch('welcomp_saas_core.authentication.middleware.JWTAuthentication.get_validated_token') as mocked:
+            mocked.return_value = type('Token', (), {'payload': {'schema_name': 'missing_tenant'}})()
+            with patch.object(TenantJWTValidationMiddleware, '_resolve_valid_tenant', return_value=None):
+                response = TenantJWTValidationMiddleware(lambda req: HttpResponse('ok'))(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(connection.schema_name, get_public_schema_name())
+
+    def test_database_errors_during_tenant_lookup_are_not_hidden(self):
+        request = RequestFactory().get('/admin/login/')
+        request.META['HTTP_AUTHORIZATION'] = 'Bearer valid-token'
+        request.user = None
+
+        with patch('welcomp_saas_core.authentication.middleware.JWTAuthentication.get_validated_token') as mocked:
+            mocked.return_value = type('Token', (), {'payload': {'schema_name': 'tenant_alpha'}})()
+            with patch.object(TenantJWTValidationMiddleware, '_resolve_valid_tenant', side_effect=OperationalError('lookup failed')):
+                middleware = TenantJWTValidationMiddleware(lambda req: HttpResponse('ok'))
+                with self.assertRaisesMessage(OperationalError, 'lookup failed'):
+                    middleware(request)
+
+
+class PublicAdminLoginIntegrationTests(TestCase):
+    def test_public_superuser_can_log_in_and_open_platform_settings(self):
+        user_model = get_user_model()
+        email = 'platform.admin@example.com'
+        password = 'StrongPass123!'
+        user_model.objects.create_superuser(email=email, password=password)
+
+        response = self.client.post(
+            '/admin/login/?next=/admin/',
+            {'username': email, 'password': password},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.get('/admin/').status_code, 200)
+        self.assertEqual(
+            self.client.get('/admin/welcomp_core/platformsettings/').status_code,
+            200,
+        )
 
 
 class TenantPermissionBackendTests(TenantTestCase):
@@ -32,7 +85,7 @@ class TenantPermissionBackendTests(TenantTestCase):
         connection.set_tenant(self.tenant)
         try:
             permission = Permission.objects.filter(content_type__model='group').first()
-            self.assertIsNotNone(permission, 'Debe existir al menos un permiso de Django en el tenant')
+            self.assertIsNotNone(permission, 'At least one Django permission must exist in the tenant.')
 
             group = Group.objects.create(name='Tenant Admin')
             group.permissions.add(permission)
@@ -53,7 +106,7 @@ class TenantPermissionBackendTests(TenantTestCase):
         connection.set_tenant(self.tenant)
         try:
             permission = Permission.objects.filter(content_type__model='group').first()
-            self.assertIsNotNone(permission)
+            self.assertIsNotNone(permission, 'At least one Django permission must exist in the tenant.')
             self.assertFalse(user.has_perm(f'{permission.content_type.app_label}.{permission.codename}'))
         finally:
             connection.set_schema_to_public()

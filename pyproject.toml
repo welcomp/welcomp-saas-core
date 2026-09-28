@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "welcomp-saas-core"
-version = "0.1.0"
+version = "1.0.0"
 authors = [
-  { name="Welcomp Tecnologia", email="info@welcomp.com" },
+  { name="Welcomp Tecnología", email="info@welcomp.com" },
 ]
-description = "Core reutilizable para aplicaciones SaaS multi-tenant con Django."
+description = "Reusable core for multi-tenant Django SaaS applications."
 readme = "README.md"
 requires-python = ">=3.10"
 classifiers = [
@@ -29,11 +29,12 @@ where = ["."]
 include = ["welcomp_saas_core*"]
 exclude = ["apps*", "config*"]
 
-# ... (secciones [build-system] y [project] que ya existen)
+[tool.setuptools.package-data]
+welcomp_saas_core = ["**/locale/**/*.po", "**/locale/**/*.mo"]
 
 [tool.pytest.ini_options]
-# Le dice a pytest-django qué archivo de settings usar para configurar Django.
+# Módulo de configuración de Django utilizado por pytest-django.
 DJANGO_SETTINGS_MODULE = "config.settings.development"
 
-# Le dice a pytest qué archivos buscar para encontrar pruebas.
+# Patrones de archivos que pytest utiliza para encontrar pruebas.
 python_files = "tests.py test_*.py *_tests.py"

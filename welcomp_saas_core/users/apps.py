@@ -1,8 +1,10 @@
 from django.apps import AppConfig
+from django.utils.translation import gettext_lazy as _
 
 class UsersConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
-    # La ruta completa de Python para la importación
+    # Ruta completa de Python utilizada para las importaciones.
     name = 'welcomp_saas_core.users'
-    # La etiqueta corta y simple para el registro de apps de Django
+    # Etiqueta corta utilizada por el registro de apps de Django.
     label = 'users'
+    verbose_name = _('Users')

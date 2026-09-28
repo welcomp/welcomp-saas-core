@@ -4,6 +4,7 @@ from django.contrib.auth.admin import UserAdmin, GroupAdmin as DefaultGroupAdmin
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import Group
 from django.db import connection
+from django.utils.translation import gettext_lazy as _
 from .models import CustomUser
 
 
@@ -24,12 +25,11 @@ class CustomUserCreationForm(UserCreationForm):
         super().__init__(*args, **kwargs)
 
 
-# --- GESTIÓN DE USUARIOS CONSCIENTE DEL CONTEXTO ---
+# --- Administración de usuarios según su contexto ---
 
 class CustomUserAdmin(UserAdmin):
     """
-    Configuración del admin para nuestro CustomUser.
-    Se adapta si está en el admin público o en el de un tenant y según el rol del usuario.
+    Configuración de CustomUser adaptada al esquema y al rol del usuario actual.
     """
     add_form = CustomUserCreationForm
     list_display = ('email', 'first_name', 'last_name', 'is_staff', 'tenant')
@@ -63,10 +63,7 @@ class CustomUserAdmin(UserAdmin):
         return self.has_module_permission(request)
 
     def get_queryset(self, request):
-        """
-        Filtra los usuarios que se muestran en la lista del admin.
-        Esta es la principal medida de seguridad para el aislamiento de tenants.
-        """
+        """Filtra los usuarios de la lista para mantener el aislamiento entre tenants."""
         if not getattr(request.user, 'is_authenticated', False):
             return self.model.objects.none()
 
@@ -92,19 +89,19 @@ class CustomUserAdmin(UserAdmin):
         if obj is None:
             return self.add_fieldsets
 
-        fs_personal = ('Personal info', {'fields': ('first_name', 'last_name')})
-        fs_dates = ('Important dates', {'fields': ('last_login', 'date_joined')})
+        fs_personal = (_('Personal information'), {'fields': ('first_name', 'last_name')})
+        fs_dates = (_('Important dates'), {'fields': ('last_login', 'date_joined')})
 
         if request.user.is_superuser or getattr(request.user, 'is_public_admin', False):
-            fs_permissions = ('Permissions', {
+            fs_permissions = (_('Permissions'), {
                 'fields': ('is_active', 'is_staff', 'is_superuser', 'is_public_admin', 'groups', 'user_permissions')
             })
         elif getattr(request.user, 'is_tenant_admin', False):
-            fs_permissions = ('Permissions', {
+            fs_permissions = (_('Permissions'), {
                 'fields': ('is_active', 'is_staff', 'groups')
             })
         else:
-            fs_permissions = ('Permissions', {
+            fs_permissions = (_('Permissions'), {
                 'fields': ('is_active', 'groups')
             })
 
@@ -116,7 +113,7 @@ class CustomUserAdmin(UserAdmin):
         )
 
         if connection.schema_name == 'public':
-            return base_fieldsets + (('Tenant', {'fields': ('tenant',)}),)
+            return base_fieldsets + ((_('Tenant'), {'fields': ('tenant',)}),)
 
         return base_fieldsets
 
@@ -135,12 +132,10 @@ class CustomUserAdmin(UserAdmin):
         form.request = request
         return form
 
-# --- GESTIÓN DE GRUPOS RESTRINGIDA ---
+# --- Administración restringida de grupos ---
 
 class CustomGroupAdmin(DefaultGroupAdmin):
-    """
-    Configuración de admin para Grupos que restringe la edición a los superusuarios.
-    """
+    """Restringe la administración de grupos a los superusuarios."""
     def has_add_permission(self, request):
         return bool(getattr(request.user, 'is_authenticated', False)) and bool(request.user.is_superuser)
 
@@ -150,7 +145,7 @@ class CustomGroupAdmin(DefaultGroupAdmin):
     def has_delete_permission(self, request, obj=None):
         return bool(getattr(request.user, 'is_authenticated', False)) and bool(request.user.is_superuser)
 
-# --- REGISTRO FINAL EN EL ADMIN SITE ---
+# --- Registro de modelos en el admin ---
 
 admin.site.register(CustomUser, CustomUserAdmin)
 admin.site.unregister(Group)

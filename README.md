@@ -3,11 +3,11 @@
 <p align="center">
   <img alt="Django" src="https://img.shields.io/badge/Django-5.x-092E20?style=for-the-badge&logo=django" />
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python" />
-  <img alt="Multi-Tenant" src="https://img.shields.io/badge/Multi-Tenant-1D4ED8?style=for-the-badge" />
-  <img alt="License" src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" />
+    <img alt="Multiinquilino" src="https://img.shields.io/badge/Multi--inquilino-1D4ED8?style=for-the-badge" />
+    <img alt="Licencia" src="https://img.shields.io/badge/Licencia-MIT-green?style=for-the-badge" />
 </p>
 
-Welcomp SaaS Core es la base reutilizable para construir aplicaciones Django multi-tenant con seguridad, aislamiento por cliente, autenticación con contexto de tenant y un modelo de permisos preparado para evolucionar sin duplicar infraestructura en cada proyecto.
+Welcomp SaaS Core es la base reutilizable para construir aplicaciones Django con arquitectura multiinquilino, seguridad, aislamiento por cliente, autenticación con contexto del inquilino y un modelo de permisos preparado para evolucionar sin duplicar infraestructura en cada proyecto.
 
 Está pensado para productos SaaS, plataformas B2B, comunidades segmentadas y soluciones empresariales que necesitan un núcleo común y sólido para crecer con varios clientes sin perder control ni seguridad.
 
@@ -15,14 +15,14 @@ Está pensado para productos SaaS, plataformas B2B, comunidades segmentadas y so
 
 ## ¿Qué es?
 
-Welcomp SaaS Core centraliza la infraestructura que normalmente se reimplementa una y otra vez en proyectos multi-tenant:
+Welcomp SaaS Core centraliza la infraestructura que normalmente se reimplementa una y otra vez en proyectos con varios inquilinos:
 
-- aislamiento de datos por tenant
+- aislamiento de datos por inquilino
 - gestión de clientes y dominios
 - usuarios con roles y pertenencia por organización
 - permisos por rol y acción
 - validación de estados inconsistentes
-- autenticación JWT con metadata del tenant
+- autenticación JWT con metadatos del inquilino
 - diseño pensado para instalarse como dependencia reutilizable
 
 La premisa es simple: el proyecto consumidor define la lógica de negocio; el core ofrece la base técnica segura y consistente.
@@ -36,76 +36,72 @@ Cuando una solución empieza como un producto único y luego se convierte en una
 - separar datos por cliente
 - gestionar roles por organización
 - validar permisos explícitos y previsibles
-- evitar fugas entre tenants
+- evitar filtraciones de datos entre inquilinos
 - evolucionar el núcleo sin romper la lógica de negocio de cada aplicación
 
 Welcomp SaaS Core resuelve esta necesidad con una capa reutilizable, instalable y neutral, lista para apoyarlo en proyectos futuros.
 
----
 
 ## Casos de uso ideales
 
-- SaaS multi-tenant
+- SaaS con varios inquilinos
 - plataformas B2B con clientes separados
-- memberships o comunidades segmentadas
-- aplicaciones internas multi-organización
+- comunidades de miembros o comunidades segmentadas
+- aplicaciones internas para varias organizaciones
 - sistemas con acceso por rol y contexto empresarial
 
----
 
 ## Arquitectura
 
-El paquete separa claramente los contextos de plataforma y tenant:
+El paquete separa claramente los contextos de plataforma e inquilino:
 
-- schema público: administración global de la plataforma
-- schema del tenant: datos aislados por cliente
+- esquema público: administración global de la plataforma
+- esquema del inquilino: datos aislados por cliente
 - usuarios: identidad, roles y pertenencia
-- permisos: validación por tenant, rol y acción
+- permisos: validación por inquilino, rol y acción
 
 ```mermaid
 flowchart LR
-    A[Public Admin] --> B[Shared platform context]
-    C[Tenant Admin] --> D[Tenant data]
-    E[Tenant Member] --> D
-    B --> F[Platform operations]
-    D --> G[Business logic per tenant]
+    A[Administración pública] --> B[Contexto compartido de plataforma]
+    C[Administración del inquilino] --> D[Datos del inquilino]
+    E[Miembro del inquilino] --> D
+    B --> F[Operaciones de plataforma]
+    D --> G[Lógica de negocio por inquilino]
 ```
 
----
 
 ## Modelo de roles
 
 El core define una política clara y consistente de acceso:
 
-| Rol | Alcance | Requiere tenant | Propósito |
+| Rol | Alcance | Requiere inquilino | Propósito |
 |---|---|---:|---|
 | `public_admin` | Plataforma | No | Administración global |
-| `tenant_admin` | Tenant | Sí | Gestión del cliente u organización |
-| `tenant_member` | Tenant | Sí | Acceso operativo dentro del tenant |
+| `tenant_admin` | Inquilino | Sí | Gestión del cliente u organización |
+| `tenant_member` | Inquilino | Sí | Acceso operativo dentro del inquilino |
 
 Reglas clave:
 
-- `public_admin` no debe estar vinculado a un tenant
-- `tenant_admin` debe pertenecer a un tenant
-- `tenant_member` debe pertenecer a un tenant
+- `public_admin` no debe estar vinculado a un inquilino
+- `tenant_admin` debe pertenecer a un inquilino
+- `tenant_member` debe pertenecer a un inquilino
 - combinaciones inválidas se validan y bloquean en el modelo
 
----
 
 ## Seguridad y permisos
 
 La capa de seguridad está diseñada para ser explícita, mantenible y segura por defecto:
 
-- validación por tenant activo
-- separación entre acceso público y acceso del tenant
+- validación del inquilino activo
+- separación entre el acceso público y el del inquilino
 - permisos por rol y acción
 - validación del estado del usuario antes de autorizar
-- autenticación JWT con contexto del tenant
-- control centralizado para prevenir fugas entre clientes
+- autenticación JWT con contexto del inquilino
+- control centralizado para prevenir filtraciones de datos entre clientes
 
 ### Patrón reutilizable para modelos de negocio
 
-Los modelos de negocio de cada consumidor deben heredar del mixin del core para asegurar que cada registro siempre pertenezca a un tenant válido:
+Los modelos de negocio de cada consumidor deben heredar del mixin del core para asegurar que cada registro siempre pertenezca a un inquilino válido:
 
 ```python
 from welcomp_saas_core.core.utils import TenantScopedModelMixin
@@ -115,15 +111,15 @@ class Device(TenantScopedModelMixin):
     mqtt_topic = models.CharField(max_length=255)
 ```
 
-El `TenantScopedAdminMixin` del core resuelve la parte administrativa sin exponer el tenant al usuario final:
+El `TenantScopedAdminMixin` del core resuelve la parte administrativa sin exponer el inquilino al usuario final:
 
-- fija el tenant actual desde la request del usuario
-- valida que el tenant sea el correcto
+- fija el inquilino actual a partir de la solicitud del usuario
+- valida que el inquilino sea el correcto
 - deshabilita el campo para evitar cambios accidentales
 - oculta visualmente el campo usando `HiddenInput()`
 - mantiene el valor en el formulario para que las validaciones del modelo sigan funcionando
 
-Esto evita errores comunes de Django donde se elimina el campo `tenant` del form y luego la validación del modelo falla porque ese campo ya no existe en la UI.
+Esto evita errores comunes de Django: si se elimina el campo `tenant` del formulario, la validación del modelo puede fallar porque el campo ya no aparece en la interfaz.
 
 ### Regla base para cualquier consumidor del core
 
@@ -133,17 +129,16 @@ El consumidor nunca debe hacer esto:
 exclude = ("tenant",)
 ```
 
-ni incluir `tenant` en `fields` o `fieldsets` si quiere ocultarlo. La regla correcta es dejarlo en el formulario, deshabilitarlo y ocultarlo visualmente con `HiddenInput()`, mientras el core lo asigna automáticamente desde `request.tenant`.
+ni incluir `tenant` en `fields` o `fieldsets` si se quiere ocultarlo. Lo correcto es dejarlo en el formulario, deshabilitarlo y ocultarlo visualmente con `HiddenInput()`, mientras el core lo asigna automáticamente desde `request.tenant`.
 
-También aplica para timestamps:
+También aplica para marcas de tiempo:
 
 ```python
 readonly_fields = ("created_at", "updated_at")
 ```
 
-Los campos de auditoría nunca deben ser editables en el admin de negocio para evitar errores de validación de Django.
+Los campos de auditoría nunca deben ser editables en el panel de administración del negocio, para evitar errores de validación de Django.
 
----
 
 ## Filosofía del paquete
 
@@ -152,13 +147,12 @@ Welcomp SaaS Core sigue un enfoque de librería reutilizable:
 - se instala como dependencia
 - el proyecto consumidor conserva la lógica de negocio
 - la infraestructura compartida vive en el core
-- cada proyecto puede extender la base sin copiar patrones ad hoc
+- cada proyecto puede extender la base sin copiar patrones improvisados
 - el core puede evolucionar sin romper clientes consumidores
 - no depende de apps concretas del proyecto final
 
 Esta es la diferencia clave: no es una app demo, sino una infraestructura base para productos reales.
 
----
 
 ## Instalación
 
@@ -176,6 +170,24 @@ cd welcomp-saas-core
 pip install -e .
 ```
 
+## Internacionalización
+
+Los textos visibles del core tienen sus mensajes fuente en inglés y usan las herramientas de traducción de Django. Envuelve las etiquetas, los errores de validación, las respuestas de permisos y la salida de los comandos con `gettext_lazy` (`_`). Usa `gettext` cuando se necesite una cadena inmediata.
+
+Para generar un catálogo, ejecuta el comando desde el directorio de la app correspondiente, por ejemplo `welcomp_saas_core/core`, con la configuración del proyecto consumidor:
+
+```bash
+python path/to/consumer/manage.py makemessages -l es
+```
+
+Traduce el archivo `locale/es/LC_MESSAGES/django.po` generado y compílalo:
+
+```bash
+django-admin compilemessages
+```
+
+El proyecto consumidor debe tener `USE_I18N` activado y seleccionar el idioma mediante el middleware de idioma de Django o `translation.activate()`.
+
 ---
 
 ## Configuración rápida
@@ -190,9 +202,7 @@ INSTALLED_APPS = [
     "welcomp_saas_core.authentication.apps.AuthenticationConfig",
     # apps del proyecto consumidor
 ]
-
 AUTH_USER_MODEL = "users.CustomUser"
-TENANT_MODEL = "tenants.Client"
 TENANT_DOMAIN_MODEL = "tenants.Domain"
 PUBLIC_SCHEMA_NAME = "public"
 ```
@@ -218,9 +228,9 @@ AUTHENTICATION_BACKENDS = [
 ]
 ```
 
-> Importante: el paquete no incluye un `urls.py` de tenant ni un `urls_public.py` por defecto. El proyecto consumidor debe definir sus rutas públicas y tenant para que Django pueda resolver correctamente los dominios y el admin de plataforma.
+> Importante: el paquete no incluye archivos `urls.py` ni `urls_public.py` para los inquilinos. El proyecto consumidor debe definir sus rutas públicas y de inquilinos para que Django pueda resolver correctamente los dominios y el panel de administración de la plataforma.
 
-### URL pública del schema principal
+### Dirección pública del esquema principal
 
 Crea un archivo `config/urls_public.py` en tu proyecto y define la parte pública que debe responder en `localhost` o en el dominio principal:
 
@@ -250,8 +260,8 @@ urlpatterns = [
 
 1. Configura el proyecto consumidor con las apps, middleware, autenticación y rutas públicas.
 2. Crea el archivo `config/urls_public.py` y apunta `PUBLIC_SCHEMA_URLCONF` a él.
-3. Ejecuta las migraciones del proyecto y del core para preparar los modelos y los schemas.
-4. Crea el tenant público, el dominio `localhost` y el primer admin público con el comando de bootstrap.
+3. Ejecuta las migraciones del proyecto y del core para preparar los modelos y los esquemas.
+4. Crea el inquilino público, el dominio `localhost` y el primer administrador público con el comando de inicialización.
 
 ```bash
 python manage.py migrate
@@ -261,7 +271,7 @@ python manage.py init_public_tenant --email admin@localhost --password admin123
 
 Esto deja el proyecto listo para entrar en `http://localhost:8000/admin/` con el usuario administrador público configurado.
 
-### Migraciones y bootstrap inicial
+### Migraciones e inicialización
 
 Cuando instales el core en un proyecto Django, debes ejecutar las migraciones del paquete antes de empezar a usarlo:
 
@@ -269,25 +279,25 @@ Cuando instales el core en un proyecto Django, debes ejecutar las migraciones de
 python manage.py migrate
 ```
 
-Si usas `django-tenants`, normalmente conviene usar el flujo de schemas del paquete:
+Si usas `django-tenants`, normalmente conviene usar el flujo de esquemas del paquete:
 
 ```bash
 python manage.py migrate_schemas
 ```
 
-Luego crea el tenant público y el dominio `localhost` para que el admin global funcione correctamente. Este comando no solo crea el tenant, sino también el primer admin público con permisos de plataforma:
+Luego crea el inquilino público y el dominio `localhost` para que la administración global funcione correctamente. Este comando también crea el primer administrador público con permisos de plataforma:
 
 ```bash
 python manage.py init_public_tenant --email admin@localhost --password admin123
 ```
 
-Si prefieres crear el admin público manualmente, también puedes hacerlo con el flujo clásico de Django, pero debes asegurarte de que exista el tenant público y el dominio `localhost`; de lo contrario, el admin no podrá resolverse correctamente:
+Si prefieres crear el administrador público manualmente, también puedes hacerlo con el flujo clásico de Django, pero debes asegurarte de que existan el inquilino público y el dominio `localhost`; de lo contrario, no se podrá acceder al panel de administración:
 
 ```bash
 python manage.py createsuperuser --email admin@localhost --username admin
 ```
 
-> Importante: `createsuperuser` por sí solo no crea el tenant público ni el dominio `localhost`. Para el flujo multi-tenant, el comando `init_public_tenant` es la forma recomendada porque crea la estructura necesaria para el schema público y el usuario admin global.
+> Importante: `createsuperuser` por sí solo no crea el inquilino público ni el dominio `localhost`. Para la arquitectura multiinquilino, se recomienda el comando `init_public_tenant`, porque crea la estructura necesaria para el esquema público y el administrador global.
 
 El comando debe vivir en el proyecto cliente o en la app del paquete, siguiendo esta estructura:
 
@@ -310,12 +320,12 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = "Crea el tenant público y el dominio localhost para el admin del sistema"
+    help = "Crea el inquilino público y el dominio localhost para el panel de administración del sistema"
 
     def add_arguments(self, parser):
         parser.add_argument("--email", default="admin@localhost")
         parser.add_argument("--password", default="admin123")
-        parser.add_argument("--name", default="Public")
+        parser.add_argument("--name", default="Público")
         parser.add_argument("--schema", default="public")
 
     def handle(self, *args, **options):
@@ -346,28 +356,28 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"\n✅ Tenant público y dominio localhost configurados.\n"
-                f"Admin: http://localhost:8000/admin/\n"
-                f"Email: {options['email']}\n"
-                f"Password: {options['password']}"
+                f"\n✅ Inquilino público y dominio localhost configurados.\n"
+                f"Administración: http://localhost:8000/admin/\n"
+                f"Correo electrónico: {options['email']}\n"
+                f"Contraseña: {options['password']}"
             )
         )
 ```
 
-Esto asegura que el admin público pueda resolverse en `http://localhost:8000/admin/` sin errores de tenant no encontrado.
+Esto asegura que se pueda acceder al panel de administración pública en `http://localhost:8000/admin/` sin errores por no encontrar el inquilino.
 
 ---
 
-## Provisioning de tenants y gestión de grupos
+## Aprovisionamiento de inquilinos y gestión de grupos
 
 El core separa claramente dos etapas:
 
-1. bootstrap de la plataforma
-2. provisioning de cada tenant
+1. inicialización de la plataforma
+2. aprovisionamiento de cada inquilino
 
-### 1. Bootstrap público
+### 1. Inicialización pública
 
-El tenant público y el dominio principal deben configurarse una sola vez al iniciar la plataforma:
+El inquilino público y el dominio principal deben configurarse una sola vez al iniciar la plataforma:
 
 ```bash
 python manage.py migrate
@@ -377,18 +387,18 @@ python manage.py init_public_tenant --email admin@localhost --password admin123
 
 Esto crea:
 
-- el schema público
+- el esquema público
 - el dominio `localhost`
 - el usuario administrador público
-- la base para que el admin global funcione con multi-tenancy
+- la base para que funcione la administración global multiinquilino
 
-> Importante: `createsuperuser` no es suficiente para este flujo. El tenant público y el dominio principal deben existir antes de usar la administración global.
+> Importante: `createsuperuser` no es suficiente para este flujo. El inquilino público y el dominio principal deben existir antes de usar la administración global.
 
 ---
 
-### 2. Provisioning de un tenant
+### 2. Aprovisionamiento de un inquilino
 
-Cada cliente nuevo se crea con el comando de provisioning del core:
+Cada cliente nuevo se crea con el comando de aprovisionamiento del core:
 
 ```bash
 python manage.py provision_tenant \
@@ -400,10 +410,10 @@ python manage.py provision_tenant \
 
 Este comando realiza lo siguiente:
 
-- crea el `Client` con su schema aislado
+- crea el `Client` con su esquema aislado
 - crea el `Domain` asociado
-- crea el usuario administrador del tenant
-- cambia al schema del tenant
+- crea el usuario administrador del inquilino
+- cambia al esquema del inquilino
 - crea los grupos `tenant_admin` y `tenant_member`
 - asigna permisos a esos grupos
 - agrega al usuario administrador a ambos grupos
@@ -414,7 +424,7 @@ La lógica real ya está implementada en el comando de gestión del paquete y es
 
 ### 3. Grupos y permisos
 
-La seguridad del sistema se apoya en Django Groups y Permissions, no solo en propiedades del modelo.
+La seguridad del sistema se apoya en los grupos y permisos de Django, no solo en propiedades del modelo.
 
 Los roles definidos por el usuario personalizado son:
 
@@ -424,11 +434,11 @@ Los roles definidos por el usuario personalizado son:
 
 Las reglas clave son:
 
-- `public_admin` no debe estar asociado a un tenant
-- `tenant_admin` debe pertenecer a un tenant
-- `tenant_member` debe pertenecer a un tenant
+- `public_admin` no debe estar asociado a un inquilino
+- `tenant_admin` debe pertenecer a un inquilino
+- `tenant_member` debe pertenecer a un inquilino
 - los permisos reales viven en `Group.permissions`
-- las propiedades del usuario (`is_tenant_admin`, `is_tenant_member`, etc.) son accesors convenientes
+- las propiedades del usuario (`is_tenant_admin`, `is_tenant_member`, etc.) facilitan las comprobaciones de acceso
 
 Ejemplo:
 
@@ -444,21 +454,21 @@ member_group, _ = Group.objects.get_or_create(name=User.TENANT_MEMBER_ROLE)
 user.groups.add(admin_group)
 ```
 
-Esto es lo que hace que el usuario reciba permisos dentro del tenant.
+Esto es lo que hace que el usuario reciba permisos dentro del inquilino.
 
 ---
 
 ### 4. Qué debe crear el consumidor del paquete
 
-El paquete core debe permanecer neutral. La creación de tenants y dominios para cada cliente debe quedar en el proyecto consumidor, porque ese flujo suele estar ligado a:
+El paquete core debe permanecer neutral. La creación de inquilinos y dominios para cada cliente debe quedar en el proyecto consumidor, porque ese flujo suele estar ligado a:
 
-- billing
-- onboarding
+- facturación
+- incorporación de clientes
 - registro de clientes
 - dominio personalizado
 - políticas internas del negocio
 
-Es decir, el core ofrece la infraestructura, pero el proyecto consumidor define la API de provisioning.
+Es decir, el core ofrece la infraestructura, pero el proyecto consumidor define la API de aprovisionamiento.
 
 Un patrón recomendado es crear una vista o servicio propio:
 
@@ -500,12 +510,12 @@ Esto mantiene el core limpio, reutilizable y desacoplado de la lógica comercial
 
 ### 5. Recomendación de escala
 
-Si tienes 100 clientes o más, no debes crear tenants manualmente. Lo ideal es:
+Si tienes 100 clientes o más, no debes crear inquilinos manualmente. Lo ideal es:
 
 - una API interna del proyecto consumidor
-- un servicio de onboarding
+- un servicio de incorporación de clientes
 - validación de dominio
-- creación automática de tenant + dominio + admin
+- creación automática del inquilino, el dominio y el administrador
 - manejo de errores y reintentos
 - registro de auditoría
 
@@ -513,12 +523,12 @@ El core no debe acoplarse a un único negocio; solo expone los bloques básicos 
 
 ---
 
-## Protección de modelos y admins de negocio
+## Protección de modelos y administradores de negocio
 
-Además de los roles y permisos base del core, existen dos protecciones recomendadas para cualquier modelo del proyecto consumidor que dependa del tenant:
+Además de los roles y permisos base del core, existen dos protecciones recomendadas para cualquier modelo del proyecto consumidor que dependa del inquilino:
 
-- `TenantScopedModelMixin`: fuerza que todo registro esté asociado a un tenant real y nunca al tenant público
-- `TenantScopedAdminMixin`: fuerza que el admin del consumidor use el tenant actual del request y no permita seleccionar otro tenant
+- `TenantScopedModelMixin`: fuerza que todo registro esté asociado a un inquilino real y nunca al inquilino público
+- `TenantScopedAdminMixin`: fuerza que el panel de administración del consumidor use el inquilino de la solicitud actual y no permita seleccionar otro
 
 Ejemplo de uso:
 
@@ -542,17 +552,17 @@ class DeviceAdmin(TenantScopedAdminMixin, admin.ModelAdmin):
     list_display = ["name", "tenant", "is_active"]
 ```
 
-Estas dos piezas ayudan a evitar la brecha más común en SaaS multi-tenant:
+Estas dos piezas ayudan a evitar el problema más común en SaaS multiinquilino:
 
-- un modelo de negocio con FK a tenant visible en el admin
-- un tenant admin que puede seleccionar el tenant público o un tenant ajeno
-- registros de negocio asociados al schema `public`
+- un modelo de negocio con una clave foránea al inquilino visible en el panel de administración
+- un administrador de inquilino que puede seleccionar el inquilino público o uno ajeno
+- registros de negocio asociados al esquema `public`
 
 La recomendación es clara:
 
 - `tenant_admin` y `tenant_member` son roles base del core
-- los modelos de negocio del consumidor deben heredar del mixin de tenant
-- los admins del consumidor deben usar el mixin del admin para fijar el tenant actual y ocultar la selección
+- los modelos de negocio del consumidor deben heredar del mixin de inquilino
+- los paneles de administración del consumidor deben usar el mixin correspondiente para fijar el inquilino actual y ocultar su selección
 
 Esto mantiene el core neutral, reutilizable y seguro a la vez.
 
@@ -560,7 +570,7 @@ Esto mantiene el core neutral, reutilizable y seguro a la vez.
 
 ## Uso básico
 
-### 1. Crear un tenant
+### 1. Crear un inquilino
 
 ```python
 from welcomp_saas_core.tenants.models import Client
@@ -571,7 +581,7 @@ client = Client.objects.create(
 )
 ```
 
-### 2. Crear un usuario asociado al tenant
+### 2. Crear un usuario asociado al inquilino
 
 ```python
 from django.contrib.auth import get_user_model
@@ -585,7 +595,7 @@ user = User.objects.create_user(
 )
 ```
 
-### 3. Asignar un rol dentro del tenant
+### 3. Asignar un rol dentro del inquilino
 
 ```python
 from django.contrib.auth.models import Group
@@ -607,17 +617,17 @@ user.is_public_admin
 
 ## Flujo recomendado de autenticación
 
-El core incorpora JWT con contexto del tenant para validar que el usuario y el tenant coinciden.
+El core incorpora JWT con contexto del inquilino para validar que el usuario y el inquilino coinciden.
 
 El flujo típico es:
 
-1. el usuario accede con un dominio o subdominio del tenant
-2. el middleware valida el tenant actual
-3. el token JWT incluye la metadata del tenant
-4. el backend valida que el usuario pertenece al tenant correcto
-5. la vista o permission class decide si la acción está autorizada
+1. el usuario accede mediante el dominio o subdominio del inquilino
+2. el middleware valida el inquilino actual
+3. el token JWT incluye los metadatos del inquilino
+4. el backend valida que el usuario pertenece al inquilino correcto
+5. la vista o clase de permisos decide si la acción está autorizada
 
-Esto evita que un usuario de un tenant pueda operar sobre otro.
+Esto evita que un usuario de un inquilino pueda operar sobre otro.
 
 ---
 
@@ -659,7 +669,7 @@ welcomp_saas_core/
 
 ### Módulos principales
 
-- `tenants`: tenant, dominio y contexto multi-tenant
+- `tenants`: inquilino, dominio y contexto multiinquilino
 - `users`: usuario personalizado, validaciones y roles
 - `authentication`: JWT, middleware y flujo seguro de acceso
 - `authorization`: permisos y control de acceso
@@ -679,16 +689,16 @@ welcomp_saas_core/
 
 ---
 
-## Roadmap sugerido
+## Próximas mejoras sugeridas
 
 Las siguientes evoluciones naturales son:
 
-- facturación y suscripciones por tenant
+- facturación y suscripciones por inquilino
 - auditoría y trazabilidad de acciones
 - permisos finos por recurso
-- subtenants o jerarquías de organización
+- subinquilinos o jerarquías de organización
 - límites, cuotas y planes por cliente
-- dashboards administrativos globales
+- paneles de administración globales
 - webhooks e integraciones externas
 - SSO y OAuth
 
@@ -698,11 +708,11 @@ Las siguientes evoluciones naturales son:
 
 La base ya incluye una capa funcional para:
 
-- autenticación consciente del tenant
+- autenticación consciente del inquilino
 - aislamiento por cliente
 - validación de roles y pertenencia
 - control de permisos por rol y acción
-- administración pública frente a administración por tenant
+- administración pública frente a administración por inquilino
 - extensibilidad para múltiples proyectos
 - instalación como dependencia reutilizable
 
@@ -716,9 +726,9 @@ MIT
 
 ## Resumen ejecutivo
 
-Welcomp SaaS Core es una infraestructura multi-tenant reutilizable para Django, diseñada para ayudar a construir productos seguros, escalables y preparados para crecer con múltiples clientes sin duplicar la lógica base en cada proyecto.
+Welcomp SaaS Core es una infraestructura multiinquilino reutilizable para Django, diseñada para ayudar a construir productos seguros, escalables y preparados para crecer con múltiples clientes sin duplicar la lógica base en cada proyecto.
 
-Su objetivo no es resolver un caso de uso puntual, sino servir como eje compartido para varios productos futuros, cada uno con su propio dominio de negocio pero con la misma capa sólida de multi-tenancy, roles y seguridad.
+Su objetivo no es resolver un caso de uso puntual, sino servir como eje compartido para varios productos futuros, cada uno con su propio dominio de negocio pero con la misma base sólida de arquitectura multiinquilino, roles y seguridad.
 
 
 Su valor real no está en un caso de uso único, sino en convertir la capa de tenancy, usuarios, seguridad y permisos en una base común, mantenible y reutilizable para proyectos futuros.
@@ -727,4 +737,4 @@ Su valor real no está en un caso de uso único, sino en convertir la capa de te
 
 ## Posicionamiento del producto
 
-Welcomp SaaS Core es una capa de infraestructura SaaS para Django, creada para equipos que desean acelerar la construcción de productos multi-tenant sin reinventar la base de seguridad y arquitectura cada vez que lanzan un nuevo cliente o aplicación.
+Welcomp SaaS Core es una capa de infraestructura SaaS para Django, creada para equipos que desean acelerar la construcción de productos multiinquilino sin reinventar la base de seguridad y arquitectura cada vez que lanzan un nuevo cliente o aplicación.

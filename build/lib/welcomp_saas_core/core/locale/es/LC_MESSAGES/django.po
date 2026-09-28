@@ -1,0 +1,243 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-28 17:11-0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? "
+"1 : 2;\n"
+#: .\admin.py:13
+msgid "Branding"
+msgstr ""
+
+#: .\admin.py:24
+msgid "Support and communication"
+msgstr ""
+
+#: .\admin.py:33
+msgid "System"
+msgstr ""
+
+#: .\admin.py:43
+msgid "Registration and access"
+msgstr ""
+
+#: .\models.py:10
+msgid "Project name"
+msgstr ""
+
+#: .\models.py:13
+msgid "The name displayed for the product or platform."
+msgstr ""
+
+#: .\models.py:16
+msgid "Project short name"
+msgstr ""
+
+#: .\models.py:19
+msgid "The short name used in compact headers."
+msgstr ""
+
+#: .\models.py:22
+msgid "Company name"
+msgstr ""
+
+#: .\models.py:26
+msgid "The legal or commercial name of the company."
+msgstr ""
+
+#: .\models.py:29
+msgid "Support email"
+msgstr ""
+
+#: .\models.py:32
+msgid "The general support email address."
+msgstr ""
+
+#: .\models.py:35
+msgid "Primary color"
+msgstr ""
+
+#: .\models.py:38
+msgid "The primary brand color."
+msgstr ""
+
+#: .\models.py:41
+msgid "Accent color"
+msgstr ""
+
+#: .\models.py:44
+msgid "The accent brand color."
+msgstr ""
+
+#: .\models.py:47
+msgid "Logo URL"
+msgstr ""
+
+#: .\models.py:50
+msgid "The URL of the primary logo."
+msgstr ""
+
+#: .\models.py:53
+msgid "Favicon URL"
+msgstr ""
+
+#: .\models.py:56
+msgid "The URL of the favicon."
+msgstr ""
+
+#: .\models.py:59
+msgid "Default time zone"
+msgstr ""
+
+#: .\models.py:62
+msgid "The system's default time zone."
+msgstr ""
+
+#: .\models.py:65
+msgid "Default language"
+msgstr ""
+
+#: .\models.py:68
+msgid "The system's default language."
+msgstr ""
+
+#: .\models.py:71
+msgid "Default currency"
+msgstr ""
+
+#: .\models.py:74
+msgid "The system's default currency."
+msgstr ""
+
+#: .\models.py:77
+msgid "Maintenance mode"
+msgstr ""
+
+#: .\models.py:79
+msgid "Enable platform-wide maintenance mode."
+msgstr ""
+
+#: .\models.py:82
+msgid "Maintenance message"
+msgstr ""
+
+#: .\models.py:85
+msgid "The message displayed while maintenance mode is enabled."
+msgstr ""
+
+#: .\models.py:88
+msgid "Allow self-registration"
+msgstr ""
+
+#: .\models.py:90
+msgid "Allow new users to create tenants or accounts."
+msgstr ""
+
+#: .\models.py:93
+msgid "Allow tenant sign-up"
+msgstr ""
+
+#: .\models.py:95
+msgid "Allow new tenants to sign up."
+msgstr ""
+
+#: .\models.py:98
+msgid "Require email verification"
+msgstr ""
+
+#: .\models.py:100
+msgid "Require users to verify their email address."
+msgstr ""
+
+#: .\models.py:103
+msgid "Allow tenant creation"
+msgstr ""
+
+#: .\models.py:105
+msgid "Allow tenant creation from the platform."
+msgstr ""
+
+#: .\models.py:108
+msgid "Terms URL"
+msgstr ""
+
+#: .\models.py:111
+msgid "The URL of the terms and conditions."
+msgstr ""
+
+#: .\models.py:114
+msgid "Privacy policy URL"
+msgstr ""
+
+#: .\models.py:117
+msgid "The URL of the privacy policy."
+msgstr ""
+
+#: .\models.py:120
+msgid "Login banner text"
+msgstr ""
+
+#: .\models.py:123
+msgid "Promotional or informational text displayed on the login page."
+msgstr ""
+
+#: .\models.py:126
+msgid "Welcome message"
+msgstr ""
+
+#: .\models.py:129
+msgid "The welcome message displayed on the main dashboard."
+msgstr ""
+
+#: .\models.py:132
+msgid "Session timeout in minutes"
+msgstr ""
+
+#: .\models.py:134
+msgid "The session duration in minutes."
+msgstr ""
+
+#: .\models.py:136
+msgid "Created at"
+msgstr ""
+
+#: .\models.py:137
+msgid "Updated at"
+msgstr ""
+
+#: .\models.py:140 .\models.py:141
+msgid "Platform settings"
+msgstr ""
+
+#: .\utils.py:29 .\utils.py:31
+msgid "Django administration"
+msgstr ""
+
+#: .\utils.py:46
+msgid "Tenant"
+msgstr ""
+
+#: .\utils.py:49
+msgid "The tenant this record belongs to."
+msgstr ""
+
+#: .\utils.py:63
+msgid "This record must be associated with a valid tenant."
+msgstr ""
+
+#: .\utils.py:67
+msgid "Business records cannot be associated with the public tenant."
+msgstr ""

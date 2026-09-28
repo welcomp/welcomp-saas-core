@@ -1,0 +1,166 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: welcomp-saas-core\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-28 17:52-0500\n"
+"PO-Revision-Date: 2026-09-28 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: Español\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: admin.py
+msgid "Basic information"
+msgstr "Información básica"
+
+msgid "Schema names must contain 1 to 63 characters and cannot start with \"pg_\"."
+msgstr "Los nombres de esquema deben tener entre 1 y 63 caracteres y no pueden comenzar con \"pg_\"."
+
+msgid "Subscription"
+msgstr "Suscripción"
+
+#: apps.py
+msgid "Tenants"
+msgstr "Clientes"
+
+#: management/commands/init_public_tenant.py
+msgid "Create the public tenant and localhost domain for the platform administrator."
+msgstr "Crea el cliente público y el dominio localhost para el administrador de la plataforma."
+
+msgid "\nSetup complete.\nPublic admin available at: http://localhost:8000/admin/\nEmail: %(email)s\nPassword: %(password)s"
+msgstr "\nConfiguración completada.\nAdministración pública disponible en: http://localhost:8000/admin/\nCorreo electrónico: %(email)s\nContraseña: %(password)s"
+
+#: management/commands/provision_tenant.py
+msgid "Create a tenant, domain, first administrator, groups, and permissions."
+msgstr "Crea un cliente, un dominio, su primer administrador, grupos y permisos."
+
+msgid "Schema name for the new tenant."
+msgstr "Nombre del esquema para el nuevo cliente."
+
+msgid "Public name of the tenant."
+msgstr "Nombre público del cliente."
+
+msgid "Primary domain for the tenant."
+msgstr "Dominio principal del cliente."
+
+msgid "Email address for the tenant administrator."
+msgstr "Dirección de correo electrónico del administrador del cliente."
+
+#, python-format
+msgid "Enter the password for user '%(email)s': "
+msgstr "Introduce la contraseña del usuario '%(email)s': "
+
+msgid "The password cannot be empty."
+msgstr "La contraseña no puede estar vacía."
+
+#, python-format
+msgid "Schema '%(schema)s' already exists."
+msgstr "El esquema '%(schema)s' ya existe."
+
+#, python-format
+msgid "Creating tenant '%(name)s' with schema '%(schema)s'..."
+msgstr "Creando el cliente '%(name)s' con el esquema '%(schema)s'..."
+
+#, python-format
+msgid "Domain '%(domain)s' already exists."
+msgstr "El dominio '%(domain)s' ya existe."
+
+#, python-format
+msgid "Domain '%(domain)s' created and linked."
+msgstr "El dominio '%(domain)s' se creó y se vinculó correctamente."
+
+#, python-format
+msgid "A user with email '%(email)s' already exists."
+msgstr "Ya existe un usuario con el correo electrónico '%(email)s'."
+
+#, python-format
+msgid "Administrator '%(email)s' created and linked to tenant '%(name)s'."
+msgstr "Se creó el administrador '%(email)s' y se vinculó al cliente '%(name)s'."
+
+#, python-format
+msgid "Switching to schema '%(schema)s' to create groups and permissions..."
+msgstr "Cambiando al esquema '%(schema)s' para crear grupos y permisos..."
+
+#, python-format
+msgid "Administrator permissions assigned to group '%(group)s'."
+msgstr "Se asignaron permisos de administración al grupo '%(group)s'."
+
+#, python-format
+msgid "User '%(email)s' added to tenant groups '%(admin_group)s' and '%(member_group)s'."
+msgstr "El usuario '%(email)s' se agregó a los grupos del cliente '%(admin_group)s' y '%(member_group)s'."
+
+msgid "Restored the 'public' schema context."
+msgstr "Se restauró el contexto del esquema 'public'."
+
+#, python-format
+msgid "Tenant creation failed: %(error)s"
+msgstr "No se pudo crear el cliente: %(error)s"
+
+#, python-format
+msgid "\nSetup complete. Tenant '%(name)s' is ready at http://%(domain)s:8000/admin/"
+msgstr "\nConfiguración completada. El cliente '%(name)s' está listo en http://%(domain)s:8000/admin/"
+
+#: management/commands/setup_demo.py
+msgid "Create demo tenants with sample data for testing."
+msgstr "Crea Clientes de demostración con datos de ejemplo para pruebas."
+
+msgid "Creating the public tenant for admin access..."
+msgstr "Creando el cliente público para acceder al panel de administración..."
+
+msgid "Public tenant created for http://localhost:8000/admin\n"
+msgstr "Se creó el cliente público para http://localhost:8000/admin\n"
+
+msgid "Public tenant already exists; skipping.\n"
+msgstr "El cliente público ya existe; se omite.\n"
+
+#, python-format
+msgid "Tenant \"%(name)s\" already exists; skipping."
+msgstr "El cliente \"%(name)s\" ya existe; se omite."
+
+#, python-format
+msgid "Creating tenant: %(name)s"
+msgstr "Creando el cliente: %(name)s"
+
+#, python-format
+msgid "Created tenant \"%(name)s\"\n   URL: http://%(domain)s:8000\n   Demo user: demo / demo123"
+msgstr "Se creó el cliente \"%(name)s\"\n   Dirección: http://%(domain)s:8000\n   Usuario de demostración: demo / demo123"
+
+msgid "\n\nDemo setup complete!\nDemo credentials (same for both tenants):\n   Username: demo\n   Password: demo123\n\nAccess points:\n   Admin panel: http://localhost:8000/admin/\n   School 1 API: http://school1.localhost:8000/api/\n   School 2 API: http://school2.localhost:8000/api/\n\nTo get JWT tokens, POST to: http://school1.localhost:8000/api/token/\n   with {\"username\": \"demo\", \"password\": \"demo123\"}\n\nTo create an admin superuser: python manage.py createsuperuser"
+msgstr "\n\n¡Configuración de demostración completada!\nCredenciales de demostración (iguales para ambos Clientes):\n   Usuario: demo\n   Contraseña: demo123\n\nDirecciones de acceso:\n   Panel de administración: http://localhost:8000/admin/\n   API de la escuela 1: http://school1.localhost:8000/api/\n   API de la escuela 2: http://school2.localhost:8000/api/\n\nPara obtener tokens JWT, envía una solicitud POST a: http://school1.localhost:8000/api/token/\n   con {\"username\": \"demo\", \"password\": \"demo123\"}\n\nPara crear un superusuario administrador: python manage.py createsuperuser"
+
+#: models.py
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Tenant name (for example, 'School 1')."
+msgstr "Nombre del cliente (por ejemplo, 'Escuela 1')."
+
+msgid "Created on"
+msgstr "Fecha de creación"
+
+msgid "Paid until"
+msgstr "Pagado hasta"
+
+msgid "Subscription end date."
+msgstr "Fecha de finalización de la suscripción."
+
+msgid "On trial"
+msgstr "En período de prueba"
+
+msgid "Whether this tenant is on a trial."
+msgstr "Indica si este cliente está en período de prueba."
+
+msgid "tenant"
+msgstr "cliente"
+
+msgid "tenants"
+msgstr "Clientes"
+
+msgid "domain"
+msgstr "dominio"
+
+msgid "domains"
+msgstr "dominios"

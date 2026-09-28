@@ -1,0 +1,246 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: welcomp-saas-core\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-28 17:52-0500\n"
+"PO-Revision-Date: 2026-09-28 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: Español\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: .\admin.py:13
+msgid "Branding"
+msgstr "Marca"
+
+#: .\admin.py:24
+msgid "Support and communication"
+msgstr "Soporte y comunicación"
+
+#: .\admin.py:33
+msgid "System"
+msgstr "Sistema"
+
+#: .\admin.py:43
+msgid "Registration and access"
+msgstr "Registro y acceso"
+
+#: .\apps.py:10
+msgid "Core"
+msgstr "Configuración de la plataforma"
+
+#: .\models.py:10
+msgid "Project name"
+msgstr "Nombre del proyecto"
+
+#: .\models.py:13
+msgid "The name displayed for the product or platform."
+msgstr "Nombre que se muestra para el producto o la plataforma."
+
+#: .\models.py:16
+msgid "Project short name"
+msgstr "Nombre corto del proyecto"
+
+#: .\models.py:19
+msgid "The short name used in compact headers."
+msgstr "Nombre corto para encabezados compactos."
+
+#: .\models.py:22
+msgid "Company name"
+msgstr "Nombre de la empresa"
+
+#: .\models.py:26
+msgid "The legal or commercial name of the company."
+msgstr "Nombre legal o comercial de la empresa."
+
+#: .\models.py:29
+msgid "Support email"
+msgstr "Correo de soporte"
+
+#: .\models.py:32
+msgid "The general support email address."
+msgstr "Dirección de correo electrónico para soporte general."
+
+#: .\models.py:35
+msgid "Primary color"
+msgstr "Color principal"
+
+#: .\models.py:38
+msgid "The primary brand color."
+msgstr "Color principal de la marca."
+
+#: .\models.py:41
+msgid "Accent color"
+msgstr "Color de énfasis"
+
+#: .\models.py:44
+msgid "The accent brand color."
+msgstr "Color de énfasis de la marca."
+
+#: .\models.py:47
+msgid "Logo URL"
+msgstr "Dirección URL del logotipo"
+
+#: .\models.py:50
+msgid "The URL of the primary logo."
+msgstr "Dirección URL del logotipo principal."
+
+#: .\models.py:53
+msgid "Favicon URL"
+msgstr "Dirección URL del favicon"
+
+#: .\models.py:56
+msgid "The URL of the favicon."
+msgstr "Dirección URL del favicon."
+
+#: .\models.py:59
+msgid "Default time zone"
+msgstr "Zona horaria predeterminada"
+
+#: .\models.py:62
+msgid "The system's default time zone."
+msgstr "Zona horaria predeterminada del sistema."
+
+#: .\models.py:65
+msgid "Default language"
+msgstr "Idioma predeterminado"
+
+#: .\models.py:68
+msgid "The system's default language."
+msgstr "Idioma predeterminado del sistema."
+
+#: .\models.py:71
+msgid "Default currency"
+msgstr "Moneda predeterminada"
+
+#: .\models.py:74
+msgid "The system's default currency."
+msgstr "Moneda predeterminada del sistema."
+
+#: .\models.py:77
+msgid "Maintenance mode"
+msgstr "Modo de mantenimiento"
+
+#: .\models.py:79
+msgid "Enable platform-wide maintenance mode."
+msgstr "Activa el modo de mantenimiento en toda la plataforma."
+
+#: .\models.py:82
+msgid "Maintenance message"
+msgstr "Mensaje de mantenimiento"
+
+#: .\models.py:85
+msgid "The message displayed while maintenance mode is enabled."
+msgstr "Mensaje que se muestra mientras está activo el modo de mantenimiento."
+
+#: .\models.py:88
+msgid "Allow self-registration"
+msgstr "Permitir el autorregistro"
+
+#: .\models.py:90
+msgid "Allow new users to create tenants or accounts."
+msgstr "Permite que los usuarios nuevos creen clientes o cuentas."
+
+#: .\models.py:93
+msgid "Allow tenant sign-up"
+msgstr "Permitir el registro de clientes"
+
+#: .\models.py:95
+msgid "Allow new tenants to sign up."
+msgstr "Permite registrar nuevos clientes."
+
+#: .\models.py:98
+msgid "Require email verification"
+msgstr "Exigir la verificación del correo electrónico"
+
+#: .\models.py:100
+msgid "Require users to verify their email address."
+msgstr "Exige que los usuarios verifiquen su dirección de correo electrónico."
+
+#: .\models.py:103
+msgid "Allow tenant creation"
+msgstr "Permitir la creación de clientes"
+
+#: .\models.py:105
+msgid "Allow tenant creation from the platform."
+msgstr "Permite crear clientes desde la plataforma."
+
+#: .\models.py:108
+msgid "Terms URL"
+msgstr "Dirección URL de los términos"
+
+#: .\models.py:111
+msgid "The URL of the terms and conditions."
+msgstr "Dirección URL de los términos y condiciones."
+
+#: .\models.py:114
+msgid "Privacy policy URL"
+msgstr "Dirección URL de la política de privacidad"
+
+#: .\models.py:117
+msgid "The URL of the privacy policy."
+msgstr "Dirección URL de la política de privacidad."
+
+#: .\models.py:120
+msgid "Login banner text"
+msgstr "Texto del aviso de inicio de sesión"
+
+#: .\models.py:123
+msgid "Promotional or informational text displayed on the login page."
+msgstr "Texto promocional o informativo que se muestra en la página de inicio de sesión."
+
+#: .\models.py:126
+msgid "Welcome message"
+msgstr "Mensaje de bienvenida"
+
+#: .\models.py:129
+msgid "The welcome message displayed on the main dashboard."
+msgstr "Mensaje de bienvenida que se muestra en el panel principal."
+
+#: .\models.py:132
+msgid "Session timeout in minutes"
+msgstr "Duración de la sesión en minutos"
+
+#: .\models.py:134
+msgid "The session duration in minutes."
+msgstr "Duración de la sesión, en minutos."
+
+#: .\models.py:136
+msgid "Created at"
+msgstr "Fecha de creación"
+
+#: .\models.py:137
+msgid "Updated at"
+msgstr "Fecha de actualización"
+
+#: .\models.py:140 .\models.py:141
+msgid "Platform settings"
+msgstr "Configuración de la plataforma"
+
+#: .\utils.py:29 .\utils.py:31
+msgid "Django administration"
+msgstr "Administración de Django"
+
+#: .\utils.py:46
+msgid "Tenant"
+msgstr "Inquilino"
+
+#: .\utils.py:49
+msgid "The tenant this record belongs to."
+msgstr "Inquilino al que pertenece este registro."
+
+#: .\utils.py:63
+msgid "This record must be associated with a valid tenant."
+msgstr "Este registro debe estar asociado a un inquilino válido."
+
+#: .\utils.py:67
+msgid "Business records cannot be associated with the public tenant."
+msgstr "Los registros de negocio no pueden asociarse al inquilino público."

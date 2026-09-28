@@ -1,11 +1,12 @@
 from django.db import connection
+from django.utils.translation import gettext_lazy as _
 from rest_framework import permissions
 
 
 class TenantAccessPermission(permissions.BasePermission):
-    """Requires authenticated user bound to the current tenant."""
+    """Requiere un usuario autenticado asociado al tenant actual."""
 
-    message = "No tienes acceso a este tenant o no estás autenticado."
+    message = _("You do not have access to this tenant or are not authenticated.")
 
     def _tenant_for_request(self, request):
         return getattr(request, "tenant", None) or getattr(connection, "tenant", None)
@@ -29,11 +30,11 @@ class TenantAccessPermission(permissions.BasePermission):
 
 
 class TenantMemberPermission(TenantAccessPermission):
-    message = "Solo los miembros de este tenant pueden acceder."
+    message = _("Only members of this tenant can access this resource.")
 
 
 class TenantAdminPermission(TenantAccessPermission):
-    message = "Necesitas permisos de administrador del tenant."
+    message = _("You need tenant administrator permissions.")
 
     def has_permission(self, request, view):
         user = getattr(request, "user", None)
@@ -54,7 +55,7 @@ class TenantAdminPermission(TenantAccessPermission):
 
 
 class TenantRolePermission(permissions.BasePermission):
-    """Explicit role-by-action permission for tenant endpoints."""
+    """Permiso explícito por rol y acción para los endpoints del tenant."""
 
     required_role = "member"
 

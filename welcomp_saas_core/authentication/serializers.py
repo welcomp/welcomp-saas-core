@@ -3,7 +3,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
 class TenantTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """JWT serializer that embeds tenant context for multi-tenant auth."""
+    """Serializador JWT que incorpora el contexto del tenant para la autenticación multiinquilino."""
 
     @classmethod
     def get_token(cls, user):

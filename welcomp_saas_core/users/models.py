@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 class CustomUserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         if not email:
-            raise ValueError(_("El email es obligatorio"))
+            raise ValueError(_("Email is required."))
         email = self.normalize_email(email)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
@@ -21,9 +21,9 @@ class CustomUserManager(BaseUserManager):
         extra_fields.setdefault("is_active", True)
 
         if extra_fields.get("is_staff") is not True:
-            raise ValueError(_("El superusuario debe tener is_staff=True"))
+            raise ValueError(_("A superuser must have is_staff=True."))
         if extra_fields.get("is_superuser") is not True:
-            raise ValueError(_("El superusuario debe tener is_superuser=True"))
+            raise ValueError(_("A superuser must have is_superuser=True."))
 
         return self.create_user(email, password, **extra_fields)
 
@@ -49,35 +49,37 @@ class CustomUser(AbstractUser):
         PUBLIC_ADMIN_ROLE: {
             "scope": "public",
             "tenant_required": False,
-            "description": "Platform-level administrator with no tenant binding.",
+            "description": _("Platform administrator who is not bound to a tenant."),
         },
         TENANT_ADMIN_ROLE: {
             "scope": "tenant",
             "tenant_required": True,
-            "description": "Tenant administrator with write access to tenant resources.",
+            "description": _("Tenant administrator with write access to tenant resources."),
         },
         TENANT_MEMBER_ROLE: {
             "scope": "tenant",
             "tenant_required": True,
-            "description": "Tenant member with read access to tenant resources.",
+            "description": _("Tenant member with read access to tenant resources."),
         },
     }
 
     username = None
-    email = models.EmailField(_("email address"), unique=True)
+    email = models.EmailField(_("Email address"), unique=True)
 
     tenant = models.ForeignKey(
         settings.TENANT_MODEL,
+        verbose_name=_("Tenant"),
         on_delete=models.CASCADE,
         null=True,
         blank=True,
         related_name="users",
-        help_text=_("Tenant al que pertenece este usuario")
+        help_text=_("The tenant this user belongs to.")
     )
 
     is_public_admin = models.BooleanField(
+        verbose_name=_("Public administrator"),
         default=False,
-        help_text=_("Permite acceder al admin público")
+        help_text=_("Allow access to the public admin site.")
     )
 
     USERNAME_FIELD = "email"
@@ -136,14 +138,14 @@ class CustomUser(AbstractUser):
 
         if self.is_public_admin and self.tenant_id is not None:
             raise ValidationError({
-                "tenant": "Los usuarios public_admin no pueden estar asociados a un tenant.",
-                "is_public_admin": "public_admin no puede coexistir con un tenant."
+                "tenant": _("Public administrators cannot be associated with a tenant."),
+                "is_public_admin": _("Public administrators cannot be associated with a tenant.")
             })
 
         tenant_roles = self.tenant_roles
         if self.tenant_id is None and tenant_roles:
             raise ValidationError({
-                "tenant": "Los usuarios con roles de tenant deben tener un tenant asociado."
+                "tenant": _("Users with tenant roles must be associated with a tenant.")
             })
 
     def save(self, *args, **kwargs):

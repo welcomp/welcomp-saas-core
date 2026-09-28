@@ -1,5 +1,6 @@
 import getpass
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.translation import gettext as _
 from django.db import connection, transaction
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
@@ -9,13 +10,13 @@ from welcomp_saas_core.tenants.models import Client, Domain
 User = get_user_model()
 
 class Command(BaseCommand):
-    help = 'Crea un tenant, dominio, su primer admin (usando email), grupos y asigna permisos.'
+    help = _('Create a tenant, domain, first administrator, groups, and permissions.')
 
     def add_arguments(self, parser):
-        parser.add_argument('--schema', required=True, help='Nombre del schema para el nuevo tenant')
-        parser.add_argument('--name', required=True, help='Nombre público del tenant')
-        parser.add_argument('--domain', required=True, help='Dominio principal para el tenant')
-        parser.add_argument('--admin_email', required=True, help='Email para el administrador del tenant')
+        parser.add_argument('--schema', required=True, help=_('Schema name for the new tenant.'))
+        parser.add_argument('--name', required=True, help=_('Public name of the tenant.'))
+        parser.add_argument('--domain', required=True, help=_('Primary domain for the tenant.'))
+        parser.add_argument('--admin_email', required=True, help=_('Email address for the tenant administrator.'))
 
     def handle(self, *args, **options):
         schema_name = options['schema']
@@ -23,49 +24,62 @@ class Command(BaseCommand):
         domain_name = options['domain']
         admin_email = options['admin_email']
 
-        admin_password = getpass.getpass(f"Introduce la contraseña para el usuario '{admin_email}': ")
+        admin_password = getpass.getpass(
+            _("Enter the password for user '%(email)s': ") % {'email': admin_email}
+        )
         if not admin_password:
-            raise CommandError("La contraseña no puede estar vacía.")
+            raise CommandError(_("The password cannot be empty."))
 
         try:
             with transaction.atomic():
                 if Client.objects.filter(schema_name=schema_name).exists():
-                    raise CommandError(f"El schema '{schema_name}' ya existe.")
+                    raise CommandError(_("Schema '%(schema)s' already exists.") % {'schema': schema_name})
 
-                self.stdout.write(self.style.SUCCESS(f"Creando tenant '{name}' con schema '{schema_name}'..."))
+                self.stdout.write(self.style.SUCCESS(
+                    _("Creating tenant '%(name)s' with schema '%(schema)s'...")
+                    % {'name': name, 'schema': schema_name}
+                ))
                 tenant = Client.objects.create(schema_name=schema_name, name=name)
 
                 if Domain.objects.filter(domain=domain_name).exists():
-                    raise CommandError(f"El dominio '{domain_name}' ya existe.")
+                    raise CommandError(_("Domain '%(domain)s' already exists.") % {'domain': domain_name})
                 
                 Domain.objects.create(domain=domain_name, tenant=tenant, is_primary=True)
-                self.stdout.write(self.style.SUCCESS(f"Dominio '{domain_name}' creado y asociado."))
+                self.stdout.write(self.style.SUCCESS(
+                    _("Domain '%(domain)s' created and linked.") % {'domain': domain_name}
+                ))
 
 
-                # 1. Crear el usuario en el schema 'public', pero ASOCIADO al tenant
+                # Crea el usuario en el esquema público y lo asocia con el tenant.
                 if User.objects.filter(email=admin_email).exists():
-                    # Como todos los usuarios están en la misma tabla, el email debe ser único en todo el sistema.
-                    raise CommandError(f"Un usuario con el email '{admin_email}' ya existe.")
+                    # El correo debe ser único en la tabla compartida de usuarios.
+                    raise CommandError(_("A user with email '%(email)s' already exists.") % {'email': admin_email})
 
                 admin_user = User.objects.create_user(
                     email=admin_email, 
                     password=admin_password, 
-                    tenant=tenant  # <-- CAMBIO CLAVE: Asociamos el usuario al tenant.
+                    tenant=tenant
                 )
                 admin_user.is_staff = True
                 admin_user.save()
-                self.stdout.write(self.style.SUCCESS(f"Administrador '{admin_email}' creado y asociado al tenant '{name}'."))
+                self.stdout.write(self.style.SUCCESS(
+                    _("Administrator '%(email)s' created and linked to tenant '%(name)s'.")
+                    % {'email': admin_email, 'name': name}
+                ))
 
-                # 2. AHORA, cambiar al schema del tenant SOLO para crear los grupos/permisos
+                # Cambia al esquema del tenant para crear sus grupos y permisos.
                 try:
                     connection.set_tenant(tenant)
-                    self.stdout.write(self.style.SUCCESS(f"Cambiando a schema '{schema_name}' para crear grupos y permisos..."))
+                    self.stdout.write(self.style.SUCCESS(
+                        _("Switching to schema '%(schema)s' to create groups and permissions...")
+                        % {'schema': schema_name}
+                    ))
 
-                    # --- LÓGICA DE PERMISOS (dentro del contexto del tenant) ---
+                    # Asigna los permisos dentro del esquema del tenant.
                     admin_group, _ = Group.objects.get_or_create(name=User.TENANT_ADMIN_ROLE)
                     member_group, _ = Group.objects.get_or_create(name=User.TENANT_MEMBER_ROLE)
 
-                    # Los permisos se asignan al grupo que existe DENTRO del tenant
+                    # Asigna permisos al grupo guardado en el esquema del tenant.
                     content_types = ContentType.objects.filter(
                         app_label='users',
                         model='customuser'
@@ -76,18 +90,30 @@ class Command(BaseCommand):
                     )
                     permissions = Permission.objects.filter(content_type__in=content_types)
                     admin_group.permissions.set(permissions)
-                    self.stdout.write(self.style.SUCCESS(f"Permisos de administración asignados al grupo '{User.TENANT_ADMIN_ROLE}'."))
+                    self.stdout.write(self.style.SUCCESS(
+                        _("Administrator permissions assigned to group '%(group)s'.")
+                        % {'group': User.TENANT_ADMIN_ROLE}
+                    ))
 
-                    # Asignar el usuario (que existe en 'public') al grupo (que existe en el tenant)
-                    # Django maneja esta relación correctamente.
+                    # Django administra esta relación entre esquemas de usuario y grupo.
                     admin_user.groups.add(admin_group, member_group)
-                    self.stdout.write(self.style.SUCCESS(f"Usuario '{admin_email}' asignado a los grupos de tenant '{User.TENANT_ADMIN_ROLE}' y '{User.TENANT_MEMBER_ROLE}'."))
+                    self.stdout.write(self.style.SUCCESS(
+                        _("User '%(email)s' added to tenant groups '%(admin_group)s' and '%(member_group)s'.")
+                        % {
+                            'email': admin_email,
+                            'admin_group': User.TENANT_ADMIN_ROLE,
+                            'member_group': User.TENANT_MEMBER_ROLE,
+                        }
+                    ))
 
                 finally:
                     connection.set_schema_to_public()
-                    self.stdout.write(self.style.SUCCESS("Contexto restaurado a 'public'."))
+                    self.stdout.write(self.style.SUCCESS(_("Restored the 'public' schema context.")))
 
         except Exception as e:
-            raise CommandError(f"Ocurrió un error durante la creación: {e}")
+            raise CommandError(_("Tenant creation failed: %(error)s") % {'error': e})
 
-        self.stdout.write(self.style.SUCCESS(f"\n¡Proceso completado! Tenant '{name}' está listo en http://{domain_name}:8000/admin/"))
+        self.stdout.write(self.style.SUCCESS(
+            _("\nSetup complete. Tenant '%(name)s' is ready at http://%(domain)s:8000/admin/")
+            % {'name': name, 'domain': domain_name}
+        ))

@@ -1,12 +1,13 @@
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
+from django.utils.translation import gettext as _
 from welcomp_saas_core.tenants.models import Client, Domain
 
 User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = "Creates the public tenant and localhost domain for the platform admin"
+    help = _("Create the public tenant and localhost domain for the platform administrator.")
 
     def add_arguments(self, parser):
         parser.add_argument("--email", default="admin@localhost")
@@ -54,8 +55,6 @@ class Command(BaseCommand):
             user.save()
 
         self.stdout.write(self.style.SUCCESS(
-            f"\n✅ Configuración lista\n"
-            f"Admin público disponible en: http://localhost:8000/admin/\n"
-            f"Email: {email}\n"
-            f"Password: {password}"
+            _("\nSetup complete.\nPublic admin available at: http://localhost:8000/admin/\nEmail: %(email)s\nPassword: %(password)s")
+            % {'email': email, 'password': password}
         ))
