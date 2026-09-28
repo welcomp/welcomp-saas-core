@@ -473,6 +473,51 @@ El core no debe acoplarse a un único negocio; solo expone los bloques básicos 
 
 ---
 
+## Protección de modelos y admins de negocio
+
+Además de los roles y permisos base del core, existen dos protecciones recomendadas para cualquier modelo del proyecto consumidor que dependa del tenant:
+
+- `TenantScopedModelMixin`: fuerza que todo registro esté asociado a un tenant real y nunca al tenant público
+- `TenantScopedAdminMixin`: fuerza que el admin del consumidor use el tenant actual del request y no permita seleccionar otro tenant
+
+Ejemplo de uso:
+
+```python
+from django.db import models
+from welcomp_saas_core.core.utils import TenantScopedModelMixin
+
+
+class Device(TenantScopedModelMixin):
+    name = models.CharField(max_length=100)
+    is_active = models.BooleanField(default=True)
+```
+
+```python
+from django.contrib import admin
+from welcomp_saas_core.core.utils import TenantScopedAdminMixin
+
+
+@admin.register(Device)
+class DeviceAdmin(TenantScopedAdminMixin, admin.ModelAdmin):
+    list_display = ["name", "tenant", "is_active"]
+```
+
+Estas dos piezas ayudan a evitar la brecha más común en SaaS multi-tenant:
+
+- un modelo de negocio con FK a tenant visible en el admin
+- un tenant admin que puede seleccionar el tenant público o un tenant ajeno
+- registros de negocio asociados al schema `public`
+
+La recomendación es clara:
+
+- `tenant_admin` y `tenant_member` son roles base del core
+- los modelos de negocio del consumidor deben heredar del mixin de tenant
+- los admins del consumidor deben usar el mixin del admin para fijar el tenant actual y ocultar la selección
+
+Esto mantiene el core neutral, reutilizable y seguro a la vez.
+
+---
+
 ## Uso básico
 
 ### 1. Crear un tenant
