@@ -125,6 +125,24 @@ El `TenantScopedAdminMixin` del core resuelve la parte administrativa sin expone
 
 Esto evita errores comunes de Django donde se elimina el campo `tenant` del form y luego la validación del modelo falla porque ese campo ya no existe en la UI.
 
+### Regla base para cualquier consumidor del core
+
+El consumidor nunca debe hacer esto:
+
+```python
+exclude = ("tenant",)
+```
+
+ni incluir `tenant` en `fields` o `fieldsets` si quiere ocultarlo. La regla correcta es dejarlo en el formulario, deshabilitarlo y ocultarlo visualmente con `HiddenInput()`, mientras el core lo asigna automáticamente desde `request.tenant`.
+
+También aplica para timestamps:
+
+```python
+readonly_fields = ("created_at", "updated_at")
+```
+
+Los campos de auditoría nunca deben ser editables en el admin de negocio para evitar errores de validación de Django.
+
 ---
 
 ## Filosofía del paquete

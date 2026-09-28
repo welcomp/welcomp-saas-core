@@ -60,25 +60,43 @@ class TenantScopedAdminMixin(admin.ModelAdmin):
             return qs.none()
         return qs.filter(tenant=tenant)
 
-    def get_form(self, request, obj=None, **kwargs):
-        tenant = getattr(request, "tenant", None)
+    def _apply_tenant_lock(self, form, tenant):
+        if not tenant:
+            return form
 
-        if tenant:
-            exclude = list(kwargs.get("exclude", []) or [])
-            if "tenant" not in exclude:
-                exclude.append("tenant")
-            kwargs["exclude"] = exclude
+        field_name = "tenant"
+        model = getattr(form, "_meta", None)
 
-        form = super().get_form(request, obj, **kwargs)
+        if field_name not in form.base_fields:
+            if model is None:
+                return form
 
-        if tenant and "tenant" in form.base_fields:
-            field = form.base_fields["tenant"]
-            field.queryset = field.queryset.filter(pk=tenant.pk)
+            try:
+                tenant_field = model.model._meta.get_field(field_name)
+            except Exception:
+                return form
+
+            field = tenant_field.formfield()
             field.initial = tenant
             field.disabled = True
             field.widget = forms.HiddenInput()
+            if hasattr(field, "queryset") and field.queryset is not None:
+                field.queryset = field.queryset.filter(pk=tenant.pk)
+            form.base_fields[field_name] = field
+            return form
 
+        field = form.base_fields[field_name]
+        if hasattr(field, "queryset") and field.queryset is not None:
+            field.queryset = field.queryset.filter(pk=tenant.pk)
+        field.initial = tenant
+        field.disabled = True
+        field.widget = forms.HiddenInput()
         return form
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        tenant = getattr(request, "tenant", None)
+        return self._apply_tenant_lock(form, tenant)
 
     def save_model(self, request, obj, form, change):
         tenant = getattr(request, "tenant", None)
