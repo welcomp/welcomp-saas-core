@@ -65,24 +65,7 @@ class TenantScopedAdminMixin(admin.ModelAdmin):
             return form
 
         field_name = "tenant"
-        model = getattr(form, "_meta", None)
-
         if field_name not in form.base_fields:
-            if model is None:
-                return form
-
-            try:
-                tenant_field = model.model._meta.get_field(field_name)
-            except Exception:
-                return form
-
-            field = tenant_field.formfield()
-            field.initial = tenant
-            field.disabled = True
-            field.widget = forms.HiddenInput()
-            if hasattr(field, "queryset") and field.queryset is not None:
-                field.queryset = field.queryset.filter(pk=tenant.pk)
-            form.base_fields[field_name] = field
             return form
 
         field = form.base_fields[field_name]
@@ -90,6 +73,7 @@ class TenantScopedAdminMixin(admin.ModelAdmin):
             field.queryset = field.queryset.filter(pk=tenant.pk)
         field.initial = tenant
         field.disabled = True
+        field.required = False
         field.widget = forms.HiddenInput()
         return form
 
