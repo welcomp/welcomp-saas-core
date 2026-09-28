@@ -89,6 +89,9 @@ class CustomUserAdmin(UserAdmin):
         if not getattr(request.user, 'is_authenticated', False):
             return ()
 
+        if obj is None:
+            return self.add_fieldsets
+
         fs_personal = ('Personal info', {'fields': ('first_name', 'last_name')})
         fs_dates = ('Important dates', {'fields': ('last_login', 'date_joined')})
 
