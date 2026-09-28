@@ -318,6 +318,161 @@ Esto asegura que el admin público pueda resolverse en `http://localhost:8000/ad
 
 ---
 
+## Provisioning de tenants y gestión de grupos
+
+El core separa claramente dos etapas:
+
+1. bootstrap de la plataforma
+2. provisioning de cada tenant
+
+### 1. Bootstrap público
+
+El tenant público y el dominio principal deben configurarse una sola vez al iniciar la plataforma:
+
+```bash
+python manage.py migrate
+python manage.py migrate_schemas
+python manage.py init_public_tenant --email admin@localhost --password admin123
+```
+
+Esto crea:
+
+- el schema público
+- el dominio `localhost`
+- el usuario administrador público
+- la base para que el admin global funcione con multi-tenancy
+
+> Importante: `createsuperuser` no es suficiente para este flujo. El tenant público y el dominio principal deben existir antes de usar la administración global.
+
+---
+
+### 2. Provisioning de un tenant
+
+Cada cliente nuevo se crea con el comando de provisioning del core:
+
+```bash
+python manage.py provision_tenant \
+  --schema cliente_demo \
+  --name "Cliente Demo" \
+  --domain cliente-demo.localhost \
+  --admin_email admin@cliente-demo.com
+```
+
+Este comando realiza lo siguiente:
+
+- crea el `Client` con su schema aislado
+- crea el `Domain` asociado
+- crea el usuario administrador del tenant
+- cambia al schema del tenant
+- crea los grupos `tenant_admin` y `tenant_member`
+- asigna permisos a esos grupos
+- agrega al usuario administrador a ambos grupos
+
+La lógica real ya está implementada en el comando de gestión del paquete y es la referencia correcta para este flujo.
+
+---
+
+### 3. Grupos y permisos
+
+La seguridad del sistema se apoya en Django Groups y Permissions, no solo en propiedades del modelo.
+
+Los roles definidos por el usuario personalizado son:
+
+- `public_admin`
+- `tenant_admin`
+- `tenant_member`
+
+Las reglas clave son:
+
+- `public_admin` no debe estar asociado a un tenant
+- `tenant_admin` debe pertenecer a un tenant
+- `tenant_member` debe pertenecer a un tenant
+- los permisos reales viven en `Group.permissions`
+- las propiedades del usuario (`is_tenant_admin`, `is_tenant_member`, etc.) son accesors convenientes
+
+Ejemplo:
+
+```python
+from django.contrib.auth.models import Group
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+admin_group, _ = Group.objects.get_or_create(name=User.TENANT_ADMIN_ROLE)
+member_group, _ = Group.objects.get_or_create(name=User.TENANT_MEMBER_ROLE)
+
+user.groups.add(admin_group)
+```
+
+Esto es lo que hace que el usuario reciba permisos dentro del tenant.
+
+---
+
+### 4. Qué debe crear el consumidor del paquete
+
+El paquete core debe permanecer neutral. La creación de tenants y dominios para cada cliente debe quedar en el proyecto consumidor, porque ese flujo suele estar ligado a:
+
+- billing
+- onboarding
+- registro de clientes
+- dominio personalizado
+- políticas internas del negocio
+
+Es decir, el core ofrece la infraestructura, pero el proyecto consumidor define la API de provisioning.
+
+Un patrón recomendado es crear una vista o servicio propio:
+
+```python
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
+from django.db import connection
+from django_tenants.utils import schema_context
+
+from welcomp_saas_core.tenants.models import Client, Domain
+
+User = get_user_model()
+
+
+def provision_tenant_for_customer(schema_name, name, domain_name, admin_email, password):
+    tenant = Client.objects.create(schema_name=schema_name, name=name)
+    Domain.objects.create(domain=domain_name, tenant=tenant, is_primary=True)
+
+    admin_user = User.objects.create_user(
+        email=admin_email,
+        password=password,
+        tenant=tenant,
+        is_staff=True,
+    )
+
+    with schema_context(schema_name):
+        admin_group, _ = Group.objects.get_or_create(name=User.TENANT_ADMIN_ROLE)
+        member_group, _ = Group.objects.get_or_create(name=User.TENANT_MEMBER_ROLE)
+
+        admin_group.permissions.set(Permission.objects.all())
+        admin_user.groups.add(admin_group, member_group)
+
+    return tenant
+```
+
+Esto mantiene el core limpio, reutilizable y desacoplado de la lógica comercial del cliente.
+
+---
+
+### 5. Recomendación de escala
+
+Si tienes 100 clientes o más, no debes crear tenants manualmente. Lo ideal es:
+
+- una API interna del proyecto consumidor
+- un servicio de onboarding
+- validación de dominio
+- creación automática de tenant + dominio + admin
+- manejo de errores y reintentos
+- registro de auditoría
+
+El core no debe acoplarse a un único negocio; solo expone los bloques básicos para que cada proyecto los use de manera segura.
+
+---
+
 ## Uso básico
 
 ### 1. Crear un tenant
