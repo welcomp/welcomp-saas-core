@@ -167,7 +167,154 @@ MIDDLEWARE = [
 ```python
 ROOT_URLCONF = "config.urls"
 PUBLIC_SCHEMA_URLCONF = "config.urls_public"
+SHOW_PUBLIC_IF_NO_TENANT_FOUND = True
 ```
+
+```python
+AUTHENTICATION_BACKENDS = [
+    "welcomp_saas_core.users.backends.PublicModelBackend",
+    "welcomp_saas_core.users.backends.TenantModelBackend",
+    "welcomp_saas_core.users.backends.TenantPermissionBackend",
+]
+```
+
+> Importante: el paquete no incluye un `urls.py` de tenant ni un `urls_public.py` por defecto. El proyecto consumidor debe definir sus rutas públicas y tenant para que Django pueda resolver correctamente los dominios y el admin de plataforma.
+
+### URL pública del schema principal
+
+Crea un archivo `config/urls_public.py` en tu proyecto y define la parte pública que debe responder en `localhost` o en el dominio principal:
+
+```python
+from django.contrib import admin
+from django.http import JsonResponse
+from django.urls import include, path
+from rest_framework_simplejwt.views import TokenRefreshView
+
+from welcomp_saas_core.authentication.views import TenantTokenObtainPairView
+
+
+def health_check(request):
+    return JsonResponse({"status": "ok"})
+
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("api/token/", TenantTokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("health/", health_check, name="health_check"),
+    path("core-test/", include("apps.core_test_app.urls")),
+]
+```
+
+### Flujo recomendado de instalación en 4 pasos
+
+1. Configura el proyecto consumidor con las apps, middleware, autenticación y rutas públicas.
+2. Crea el archivo `config/urls_public.py` y apunta `PUBLIC_SCHEMA_URLCONF` a él.
+3. Ejecuta las migraciones del proyecto y del core para preparar los modelos y los schemas.
+4. Crea el tenant público, el dominio `localhost` y el primer admin público con el comando de bootstrap.
+
+```bash
+python manage.py migrate
+python manage.py migrate_schemas
+python manage.py init_public_tenant --email admin@localhost --password admin123
+```
+
+Esto deja el proyecto listo para entrar en `http://localhost:8000/admin/` con el usuario administrador público configurado.
+
+### Migraciones y bootstrap inicial
+
+Cuando instales el core en un proyecto Django, debes ejecutar las migraciones del paquete antes de empezar a usarlo:
+
+```bash
+python manage.py migrate
+```
+
+Si usas `django-tenants`, normalmente conviene usar el flujo de schemas del paquete:
+
+```bash
+python manage.py migrate_schemas
+```
+
+Luego crea el tenant público y el dominio `localhost` para que el admin global funcione correctamente. Este comando no solo crea el tenant, sino también el primer admin público con permisos de plataforma:
+
+```bash
+python manage.py init_public_tenant --email admin@localhost --password admin123
+```
+
+Si prefieres crear el admin público manualmente, también puedes hacerlo con el flujo clásico de Django, pero debes asegurarte de que exista el tenant público y el dominio `localhost`; de lo contrario, el admin no podrá resolverse correctamente:
+
+```bash
+python manage.py createsuperuser --email admin@localhost --username admin
+```
+
+> Importante: `createsuperuser` por sí solo no crea el tenant público ni el dominio `localhost`. Para el flujo multi-tenant, el comando `init_public_tenant` es la forma recomendada porque crea la estructura necesaria para el schema público y el usuario admin global.
+
+El comando debe vivir en el proyecto cliente o en la app del paquete, siguiendo esta estructura:
+
+```text
+project_root/
+    app_name/
+        management/
+            commands/
+                init_public_tenant.py
+```
+
+Contenido recomendado del comando:
+
+```python
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+from welcomp_saas_core.tenants.models import Client, Domain
+
+User = get_user_model()
+
+
+class Command(BaseCommand):
+    help = "Crea el tenant público y el dominio localhost para el admin del sistema"
+
+    def add_arguments(self, parser):
+        parser.add_argument("--email", default="admin@localhost")
+        parser.add_argument("--password", default="admin123")
+        parser.add_argument("--name", default="Public")
+        parser.add_argument("--schema", default="public")
+
+    def handle(self, *args, **options):
+        public_tenant, _ = Client.objects.get_or_create(
+            schema_name=options["schema"],
+            defaults={"name": options["name"], "on_trial": False},
+        )
+
+        Domain.objects.get_or_create(
+            domain="localhost",
+            defaults={"tenant": public_tenant, "is_primary": True},
+        )
+
+        user, created = User.objects.get_or_create(
+            email=options["email"],
+            defaults={
+                "is_staff": True,
+                "is_superuser": True,
+                "is_active": True,
+                "is_public_admin": True,
+                "tenant": None,
+            },
+        )
+
+        if created:
+            user.set_password(options["password"])
+            user.save()
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"\n✅ Tenant público y dominio localhost configurados.\n"
+                f"Admin: http://localhost:8000/admin/\n"
+                f"Email: {options['email']}\n"
+                f"Password: {options['password']}"
+            )
+        )
+```
+
+Esto asegura que el admin público pueda resolverse en `http://localhost:8000/admin/` sin errores de tenant no encontrado.
 
 ---
 
