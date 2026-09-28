@@ -1,8 +1,28 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin, GroupAdmin as DefaultGroupAdmin
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import Group
 from django.db import connection
 from .models import CustomUser
+
+
+class CustomUserCreationForm(UserCreationForm):
+    class Meta:
+        model = get_user_model()
+        fields = ("email",)
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.tenant = getattr(self.request, "tenant", None) if hasattr(self, "request") else None
+        if commit:
+            user.save()
+        return user
+
+    def __init__(self, *args, **kwargs):
+        self.request = kwargs.pop("request", None)
+        super().__init__(*args, **kwargs)
+
 
 # --- GESTIÓN DE USUARIOS CONSCIENTE DEL CONTEXTO ---
 
@@ -11,6 +31,7 @@ class CustomUserAdmin(UserAdmin):
     Configuración del admin para nuestro CustomUser.
     Se adapta si está en el admin público o en el de un tenant y según el rol del usuario.
     """
+    add_form = CustomUserCreationForm
     list_display = ('email', 'first_name', 'last_name', 'is_staff', 'tenant')
     search_fields = ('email', 'first_name', 'last_name')
     ordering = ('email',)
@@ -18,7 +39,7 @@ class CustomUserAdmin(UserAdmin):
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': ('email', 'password', 'password2'),
+            'fields': ('email', 'password1', 'password2'),
         }),
     )
 
@@ -99,7 +120,17 @@ class CustomUserAdmin(UserAdmin):
     def save_model(self, request, obj, form, change):
         if connection.schema_name != 'public':
             obj.tenant = request.tenant
+
+        if not change and connection.schema_name != 'public':
+            default_group, _ = Group.objects.get_or_create(name=get_user_model().TENANT_MEMBER_ROLE)
+            obj.groups.add(default_group)
+
         super().save_model(request, obj, form, change)
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        form.request = request
+        return form
 
 # --- GESTIÓN DE GRUPOS RESTRINGIDA ---
 

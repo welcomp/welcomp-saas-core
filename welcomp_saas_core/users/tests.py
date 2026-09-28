@@ -1,3 +1,4 @@
+from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.db import connection
@@ -5,6 +6,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.utils import schema_context
 
 from welcomp_saas_core.tenants.models import Client
+from welcomp_saas_core.users.admin import CustomUserAdmin
 from welcomp_saas_core.users.permissions import TenantRolePermission
 
 
@@ -160,3 +162,28 @@ class TenantPermissionBackendTests(TenantTestCase):
 
             with self.assertRaisesMessage(Exception, 'tenant'):
                 user.clean()
+
+    def test_tenant_admin_user_creation_assigns_tenant_and_member_group(self):
+        with schema_context('public'):
+            tenant_admin = self.User.objects.create_user(
+                email='tenant.admin.create@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+            admin_group, _ = Group.objects.get_or_create(name=self.User.TENANT_ADMIN_ROLE)
+            tenant_admin.groups.add(admin_group)
+
+        connection.set_tenant(self.tenant)
+        try:
+            request = type('Request', (), {'tenant': self.tenant, 'user': tenant_admin})()
+            admin = CustomUserAdmin(self.User, AdminSite())
+
+            new_user = self.User(email='tenant.new.user@example.com')
+            new_user.set_password('StrongPass123!')
+            admin.save_model(request, new_user, None, change=False)
+            new_user.refresh_from_db()
+
+            self.assertEqual(new_user.tenant_id, self.tenant.id)
+            self.assertTrue(new_user.groups.filter(name=self.User.TENANT_MEMBER_ROLE).exists())
+        finally:
+            connection.set_schema_to_public()
