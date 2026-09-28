@@ -124,11 +124,11 @@ class CustomUserAdmin(UserAdmin):
         if connection.schema_name != 'public':
             obj.tenant = request.tenant
 
+        super().save_model(request, obj, form, change)
+
         if not change and connection.schema_name != 'public':
             default_group, _ = Group.objects.get_or_create(name=get_user_model().TENANT_MEMBER_ROLE)
             obj.groups.add(default_group)
-
-        super().save_model(request, obj, form, change)
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
