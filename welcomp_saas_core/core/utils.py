@@ -61,14 +61,22 @@ class TenantScopedAdminMixin(admin.ModelAdmin):
         return qs.filter(tenant=tenant)
 
     def get_form(self, request, obj=None, **kwargs):
-        form = super().get_form(request, obj, **kwargs)
         tenant = getattr(request, "tenant", None)
 
+        if tenant:
+            exclude = list(kwargs.get("exclude", []) or [])
+            if "tenant" not in exclude:
+                exclude.append("tenant")
+            kwargs["exclude"] = exclude
+
+        form = super().get_form(request, obj, **kwargs)
+
         if tenant and "tenant" in form.base_fields:
-            form.base_fields["tenant"].queryset = form.base_fields["tenant"].queryset.filter(pk=tenant.pk)
-            form.base_fields["tenant"].initial = tenant
-            form.base_fields["tenant"].disabled = True
-            form.base_fields["tenant"].widget = forms.HiddenInput()
+            field = form.base_fields["tenant"]
+            field.queryset = field.queryset.filter(pk=tenant.pk)
+            field.initial = tenant
+            field.disabled = True
+            field.widget = forms.HiddenInput()
 
         return form
 
