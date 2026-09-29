@@ -4,6 +4,7 @@ from django.contrib.auth.admin import UserAdmin, GroupAdmin as DefaultGroupAdmin
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import Group
 from django.db import connection
+from django_tenants.utils import get_public_schema_name
 from django.utils.translation import gettext_lazy as _
 from .models import CustomUser
 
@@ -15,7 +16,13 @@ class CustomUserCreationForm(UserCreationForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.tenant = getattr(self.request, "tenant", None) if hasattr(self, "request") else None
+        if connection.schema_name == get_public_schema_name():
+            user.tenant = None
+        else:
+            user.tenant = (
+                getattr(self.request, "tenant", None)
+                or getattr(connection, "tenant", None)
+            )
         if commit:
             user.save()
         return user
@@ -54,12 +61,16 @@ class CustomUserAdmin(UserAdmin):
         return bool(getattr(request.user, 'is_tenant_admin', False))
 
     def has_view_or_change_permission(self, request, obj=None):
+        if obj is not None and obj.is_superuser and not request.user.is_superuser:
+            return False
         return self.has_module_permission(request)
 
     def has_add_permission(self, request):
         return self.has_module_permission(request)
 
     def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.is_superuser and not request.user.is_superuser:
+            return False
         return self.has_module_permission(request)
 
     def get_queryset(self, request):
@@ -74,7 +85,7 @@ class CustomUserAdmin(UserAdmin):
 
         if connection.schema_name == 'public':
             if getattr(request.user, 'is_public_admin', False):
-                return qs
+                return qs.filter(is_superuser=False)
             return qs.none()
 
         if getattr(request.user, 'is_tenant_admin', False):
@@ -92,13 +103,15 @@ class CustomUserAdmin(UserAdmin):
         fs_personal = (_('Personal information'), {'fields': ('first_name', 'last_name')})
         fs_dates = (_('Important dates'), {'fields': ('last_login', 'date_joined')})
 
-        if request.user.is_superuser or getattr(request.user, 'is_public_admin', False):
+        if request.user.is_superuser:
             fs_permissions = (_('Permissions'), {
                 'fields': ('is_active', 'is_staff', 'is_superuser', 'is_public_admin', 'groups', 'user_permissions')
             })
+        elif getattr(request.user, 'is_public_admin', False) and connection.schema_name == 'public':
+            fs_permissions = (_('Permissions'), {'fields': ('is_active',)})
         elif getattr(request.user, 'is_tenant_admin', False):
             fs_permissions = (_('Permissions'), {
-                'fields': ('is_active', 'is_staff', 'groups')
+                'fields': ('is_active', 'is_staff')
             })
         else:
             fs_permissions = (_('Permissions'), {
@@ -112,7 +125,7 @@ class CustomUserAdmin(UserAdmin):
             fs_dates,
         )
 
-        if connection.schema_name == 'public':
+        if connection.schema_name == 'public' and request.user.is_superuser:
             return base_fieldsets + ((_('Tenant'), {'fields': ('tenant',)}),)
 
         return base_fieldsets
@@ -120,6 +133,11 @@ class CustomUserAdmin(UserAdmin):
     def save_model(self, request, obj, form, change):
         if connection.schema_name != 'public':
             obj.tenant = request.tenant
+        elif not request.user.is_superuser:
+            if change and obj.pk is not None:
+                obj.tenant_id = self.model._base_manager.values_list('tenant_id', flat=True).get(pk=obj.pk)
+            else:
+                obj.tenant = None
 
         super().save_model(request, obj, form, change)
 

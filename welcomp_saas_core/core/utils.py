@@ -1,3 +1,5 @@
+import logging
+
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -7,6 +9,9 @@ from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
 from .models import PlatformSettings
+
+
+logger = logging.getLogger(__name__)
 
 
 def current_tenant_schema_name():
@@ -52,23 +57,81 @@ class TenantScopedModelMixin(models.Model):
     class Meta:
         abstract = True
 
+    def _assign_active_tenant(self):
+        if self.tenant_id is not None or current_tenant_schema_name() == getattr(
+            settings, "PUBLIC_SCHEMA_NAME", "public"
+        ):
+            return
+
+        tenant = getattr(self, "_tenant_forced", None) or getattr(connection, "tenant", None)
+        if tenant is not None:
+            self.tenant = tenant
+
+    def clean_fields(self, exclude=None):
+        self._assign_active_tenant()
+        return super().clean_fields(exclude=exclude)
+
     def clean(self):
         super().clean()
+        self._assign_active_tenant()
+
+        schema_name = current_tenant_schema_name()
+        public_schema_name = getattr(settings, "PUBLIC_SCHEMA_NAME", "public")
+        if schema_name == public_schema_name:
+            logger.warning(
+                "Rejected tenant-scoped model validation in public schema for %s.",
+                self._meta.label,
+                extra={"tenant_schema": schema_name},
+            )
+            raise ValidationError(_("Business records cannot be created or changed in the public schema."))
 
         forced_tenant = getattr(self, "_tenant_forced", None)
-        if self.tenant_id is None and forced_tenant is not None:
-            self.tenant_id = forced_tenant.pk
+        active_tenant = getattr(connection, "tenant", None) or forced_tenant
+        if active_tenant is None or active_tenant.pk is None:
+            logger.warning(
+                "Rejected tenant-scoped model validation without an active tenant for %s.",
+                self._meta.label,
+                extra={"tenant_schema": schema_name},
+            )
+            raise ValidationError(_("An active tenant is required to create or change this record."))
+
+        active_tenant_schema = getattr(active_tenant, "schema_name", None)
+        if active_tenant_schema != schema_name:
+            logger.warning(
+                "Rejected tenant-scoped model validation because tenant schema %s differs from active schema %s.",
+                active_tenant_schema,
+                schema_name,
+                extra={"tenant_schema": schema_name},
+            )
+            raise ValidationError(_("The active tenant does not match the current schema."))
+
+        if forced_tenant is not None and forced_tenant.pk != active_tenant.pk:
+            logger.warning(
+                "Rejected forced tenant %s for active tenant %s on model %s.",
+                forced_tenant.pk,
+                active_tenant.pk,
+                self._meta.label,
+                extra={"tenant_schema": schema_name},
+            )
+            raise ValidationError(_("The assigned tenant does not match the active tenant."))
 
         if self.tenant_id is None:
             raise ValidationError(_("This record must be associated with a valid tenant."))
+        if self.tenant_id != active_tenant.pk:
+            logger.warning(
+                "Rejected object for tenant %s in active tenant schema %s on model %s.",
+                self.tenant_id,
+                schema_name,
+                self._meta.label,
+                extra={"tenant_schema": schema_name},
+            )
+            raise ValidationError(_("This record belongs to a different tenant."))
 
-        tenant_name = getattr(self.tenant, "schema_name", None)
-        if tenant_name == getattr(settings, "PUBLIC_SCHEMA_NAME", "public"):
+        if getattr(self.tenant, "schema_name", None) == public_schema_name:
             raise ValidationError(_("Business records cannot be associated with the public tenant."))
 
     def save(self, *args, **kwargs):
-        if self.tenant_id is None and getattr(self, "_tenant_forced", None) is not None:
-            self.tenant_id = self._tenant_forced.pk
+        self._assign_active_tenant()
         self.clean()
         return super().save(*args, **kwargs)
 
@@ -78,6 +141,11 @@ class TenantScopedAdminMixin(admin.ModelAdmin):
         qs = super().get_queryset(request)
         tenant = getattr(request, "tenant", None)
         if not tenant:
+            logger.warning(
+                "Denied tenant-scoped admin queryset without request tenant for model %s.",
+                self.model._meta.label,
+                extra={"tenant_schema": current_tenant_schema_name()},
+            )
             return qs.none()
         return qs.filter(tenant=tenant)
 

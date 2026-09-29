@@ -32,6 +32,36 @@ class TenantAccessPermission(permissions.BasePermission):
 class TenantMemberPermission(TenantAccessPermission):
     message = _("Only members of this tenant can access this resource.")
 
+    def has_permission(self, request, view):
+        return TenantViewerPermission().has_permission(request, view)
+
+
+class TenantViewerPermission(TenantAccessPermission):
+    """Permite acceso de solo lectura a visores, operadores y administradores del tenant."""
+
+    message = _("Only tenant viewers and higher roles can access this resource.")
+
+    def has_permission(self, request, view):
+        if not super().has_permission(request, view):
+            return False
+        user = getattr(request, "user", None)
+        if not user or not user.is_tenant_viewer:
+            return False
+        method = getattr(request, "method", "GET").upper()
+        return method in permissions.SAFE_METHODS or user.is_tenant_operator
+
+
+class TenantOperatorPermission(TenantAccessPermission):
+    """Permite operaciones de escritura a operadores y administradores del tenant."""
+
+    message = _("You need tenant operator permissions.")
+
+    def has_permission(self, request, view):
+        if not super().has_permission(request, view):
+            return False
+        user = getattr(request, "user", None)
+        return bool(user and user.is_tenant_operator)
+
 
 class TenantAdminPermission(TenantAccessPermission):
     message = _("You need tenant administrator permissions.")
@@ -75,6 +105,10 @@ class TenantRolePermission(permissions.BasePermission):
 
         if required_role in {"admin", "tenant_admin"}:
             return TenantAdminPermission().has_permission(request, view)
+        if required_role in {"operator", "tenant_operator"}:
+            return TenantOperatorPermission().has_permission(request, view)
+        if required_role in {"viewer", "tenant_viewer"}:
+            return TenantViewerPermission().has_permission(request, view)
         if required_role in {"member", "tenant_member"}:
             return TenantMemberPermission().has_permission(request, view)
 

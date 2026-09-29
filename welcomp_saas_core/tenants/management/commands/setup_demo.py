@@ -4,6 +4,7 @@ Uso: python manage.py setup_demo
 """
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.utils.translation import gettext as _
 from welcomp_saas_core.tenants.models import Client, Domain
 from django.db import connection
@@ -92,10 +93,12 @@ class Command(BaseCommand):
 
             # Crea un usuario de demostración para este tenant.
             demo_user = User.objects.create_user(
-                username='demo',
                 email=f'demo@{schema_name}.com',
-                password='demo123'
+                password='demo123',
+                tenant=tenant,
             )
+            viewer_group, group_created = Group.objects.get_or_create(name=User.TENANT_VIEWER_ROLE)
+            demo_user.groups.add(viewer_group)
 
             # Vuelve al esquema público antes de continuar.
             connection.set_schema_to_public()

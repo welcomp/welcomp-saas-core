@@ -77,6 +77,8 @@ class Command(BaseCommand):
 
                     # Asigna los permisos dentro del esquema del tenant.
                     admin_group, _ = Group.objects.get_or_create(name=User.TENANT_ADMIN_ROLE)
+                    Group.objects.get_or_create(name=User.TENANT_OPERATOR_ROLE)
+                    Group.objects.get_or_create(name=User.TENANT_VIEWER_ROLE)
                     member_group, _ = Group.objects.get_or_create(name=User.TENANT_MEMBER_ROLE)
 
                     # Asigna permisos al grupo guardado en el esquema del tenant.

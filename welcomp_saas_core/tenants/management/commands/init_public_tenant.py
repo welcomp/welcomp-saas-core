@@ -1,5 +1,7 @@
+import getpass
+
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils.translation import gettext as _
 from welcomp_saas_core.tenants.models import Client, Domain
 
@@ -11,14 +13,18 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--email", default="admin@localhost")
-        parser.add_argument("--password", default="admin123")
+        parser.add_argument("--password", default=None)
         parser.add_argument("--name", default="Public")
         parser.add_argument("--schema", default="public")
 
     def handle(self, *args, **options):
         schema_name = options["schema"]
         email = options["email"]
-        password = options["password"]
+        password = options["password"] or getpass.getpass(
+            _("Enter a password for the public administrator: ")
+        )
+        if not password:
+            raise CommandError(_("The public administrator password cannot be empty."))
         tenant_name = options["name"]
 
         public_tenant, created = Client.objects.get_or_create(
@@ -55,6 +61,6 @@ class Command(BaseCommand):
             user.save()
 
         self.stdout.write(self.style.SUCCESS(
-            _("\nSetup complete.\nPublic admin available at: http://localhost:8000/admin/\nEmail: %(email)s\nPassword: %(password)s")
-            % {'email': email, 'password': password}
+            _("\nSetup complete.\nPublic admin available at: http://localhost:8000/admin/\nEmail: %(email)s")
+            % {'email': email}
         ))

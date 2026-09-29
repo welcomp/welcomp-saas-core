@@ -30,6 +30,8 @@ class CustomUserManager(BaseUserManager):
 
 class CustomUser(AbstractUser):
     TENANT_ADMIN_ROLE = "tenant_admin"
+    TENANT_OPERATOR_ROLE = "tenant_operator"
+    TENANT_VIEWER_ROLE = "tenant_viewer"
     TENANT_MEMBER_ROLE = "tenant_member"
     PUBLIC_ADMIN_ROLE = "public_admin"
 
@@ -37,6 +39,12 @@ class CustomUser(AbstractUser):
         "tenant_admin": "tenant_admin",
         "admin": "tenant_admin",
         "tenantadmin": "tenant_admin",
+        "tenant_operator": "tenant_operator",
+        "operator": "tenant_operator",
+        "tenantoperator": "tenant_operator",
+        "tenant_viewer": "tenant_viewer",
+        "viewer": "tenant_viewer",
+        "tenantviewer": "tenant_viewer",
         "tenant_member": "tenant_member",
         "member": "tenant_member",
         "tenantmember": "tenant_member",
@@ -56,10 +64,20 @@ class CustomUser(AbstractUser):
             "tenant_required": True,
             "description": _("Tenant administrator with write access to tenant resources."),
         },
+        TENANT_OPERATOR_ROLE: {
+            "scope": "tenant",
+            "tenant_required": True,
+            "description": _("Tenant operator with permission to manage tenant resources."),
+        },
+        TENANT_VIEWER_ROLE: {
+            "scope": "tenant",
+            "tenant_required": True,
+            "description": _("Tenant viewer with read-only access to tenant resources."),
+        },
         TENANT_MEMBER_ROLE: {
             "scope": "tenant",
             "tenant_required": True,
-            "description": _("Tenant member with read access to tenant resources."),
+            "description": _("Legacy tenant member role retained for backward compatibility."),
         },
     }
 
@@ -100,7 +118,12 @@ class CustomUser(AbstractUser):
     def tenant_roles(self):
         if self.pk is None:
             return set()
-        return set(self.groups.filter(name__in=[self.TENANT_ADMIN_ROLE, self.TENANT_MEMBER_ROLE]).values_list('name', flat=True))
+        return set(self.groups.filter(name__in=[
+            self.TENANT_ADMIN_ROLE,
+            self.TENANT_OPERATOR_ROLE,
+            self.TENANT_VIEWER_ROLE,
+            self.TENANT_MEMBER_ROLE,
+        ]).values_list('name', flat=True))
 
     @property
     def is_tenant_admin(self):
@@ -109,10 +132,20 @@ class CustomUser(AbstractUser):
         return self.groups.filter(name=self.TENANT_ADMIN_ROLE).exists()
 
     @property
-    def is_tenant_member(self):
+    def is_tenant_operator(self):
         if self.is_superuser or self.is_tenant_admin:
             return True
-        return self.groups.filter(name=self.TENANT_MEMBER_ROLE).exists() or self.tenant_id is not None
+        return self.groups.filter(name=self.TENANT_OPERATOR_ROLE).exists()
+
+    @property
+    def is_tenant_viewer(self):
+        if self.is_superuser or self.is_tenant_operator:
+            return True
+        return self.groups.filter(name__in=[self.TENANT_VIEWER_ROLE, self.TENANT_MEMBER_ROLE]).exists()
+
+    @property
+    def is_tenant_member(self):
+        return self.is_tenant_viewer
 
     def has_tenant_role(self, role_name):
         value = self.normalize_role_name(role_name)
@@ -121,6 +154,10 @@ class CustomUser(AbstractUser):
 
         if value in {"tenant_admin", "admin"}:
             return self.is_tenant_admin
+        if value == self.TENANT_OPERATOR_ROLE:
+            return self.is_tenant_operator
+        if value == self.TENANT_VIEWER_ROLE:
+            return self.is_tenant_viewer
         if value in {"tenant_member", "member"}:
             return self.is_tenant_member
         if value in {"public_admin", "public_admin_role", "publicadmin"}:

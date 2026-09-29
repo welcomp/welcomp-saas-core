@@ -55,11 +55,14 @@ class TenantModelBackend(ModelBackend):
         if not user.is_active:
             return None
 
+        if not user.check_password(password):
+            return None
+
         if user.is_superuser:
             return user
 
         tenant = getattr(request, "tenant", None)
-        if tenant and user.tenant_id == tenant.id and user.check_password(password):
+        if tenant and user.tenant_id == tenant.id:
             return user
 
         return None
@@ -85,7 +88,11 @@ class TenantPermissionBackend(BaseBackend):
             return set(Permission.objects.values_list('content_type__app_label', 'codename'))
 
         tenant = getattr(connection, 'tenant', None)
-        if not tenant or connection.schema_name == 'public':
+        if (
+            not tenant
+            or connection.schema_name == 'public'
+            or user_obj.tenant_id != tenant.id
+        ):
             return set()
 
         permissions = set()

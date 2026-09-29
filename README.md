@@ -78,13 +78,17 @@ El core define una política clara y consistente de acceso:
 |---|---|---:|---|
 | `public_admin` | Plataforma | No | Administración global |
 | `tenant_admin` | Inquilino | Sí | Gestión del cliente u organización |
-| `tenant_member` | Inquilino | Sí | Acceso operativo dentro del inquilino |
+| `tenant_operator` | Inquilino | Sí | Lectura y escritura de recursos del cliente |
+| `tenant_viewer` | Inquilino | Sí | Acceso de solo lectura |
+| `tenant_member` | Inquilino | Sí | Rol legado equivalente a visor |
 
 Reglas clave:
 
 - `public_admin` no debe estar vinculado a un inquilino
 - `tenant_admin` debe pertenecer a un inquilino
-- `tenant_member` debe pertenecer a un inquilino
+- `tenant_operator` puede escribir en los recursos de su cliente
+- `tenant_viewer` solo puede leer los recursos de su cliente
+- `tenant_member` se conserva por compatibilidad y tiene acceso de solo lectura
 - combinaciones inválidas se validan y bloquean en el modelo
 
 
@@ -110,6 +114,8 @@ class Device(TenantScopedModelMixin):
     name = models.CharField(max_length=120)
     mqtt_topic = models.CharField(max_length=255)
 ```
+
+El mixin obtiene el inquilino activo de la conexión, lo asigna antes de validar las claves foráneas durante `full_clean()` y comprueba que coincida con el esquema actual. Rechaza operaciones en el esquema público y registros asociados a otro inquilino. El guardado directo también ejecuta estas validaciones.
 
 El `TenantScopedAdminMixin` del core resuelve la parte administrativa sin exponer el inquilino al usuario final:
 
@@ -139,6 +145,39 @@ readonly_fields = ("created_at", "updated_at")
 
 Los campos de auditoría nunca deben ser editables en el panel de administración del negocio, para evitar errores de validación de Django.
 
+### Conjuntos de vistas de API con inquilino automático
+
+Para puntos de acceso REST basados en modelos asociados a inquilinos, hereda de `TenantScopedViewSet`:
+
+```python
+from rest_framework import serializers
+from welcomp_saas_core.authorization.permissions import TenantRolePermission
+from welcomp_saas_core.core.viewsets import TenantScopedViewSet
+
+from .models import Device
+
+
+class DeviceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Device
+        fields = ("id", "name", "is_active")
+
+
+class DeviceViewSet(TenantScopedViewSet):
+    queryset = Device.objects.all()
+    serializer_class = DeviceSerializer
+    permission_classes = TenantScopedViewSet.permission_classes + (TenantRolePermission,)
+    role_by_action = {
+        "GET": "viewer",
+        "POST": "operator",
+        "PUT": "operator",
+        "PATCH": "operator",
+        "DELETE": "admin",
+    }
+```
+
+El ViewSet exige autenticación y pertenencia al inquilino, filtra las consultas por el cliente activo, asigna ese cliente al crear o actualizar y rechaza objetos de otros clientes. No incluyas `tenant` como campo editable del serializador. Las operaciones asociadas a inquilinos también se rechazan en el esquema público.
+
 
 ## Filosofía del paquete
 
@@ -161,6 +200,8 @@ Esta es la diferencia clave: no es una app demo, sino una infraestructura base p
 ```bash
 pip install welcomp-saas-core
 ```
+
+El paquete declara como dependencias Django, `django-tenants`, Channels, Django REST Framework, SimpleJWT y el adaptador de PostgreSQL. En producción, configura además una capa Redis para Channels.
 
 ### Instalación local para desarrollo
 
@@ -200,9 +241,15 @@ INSTALLED_APPS = [
     "welcomp_saas_core.tenants.apps.TenantsConfig",
     "welcomp_saas_core.users.apps.UsersConfig",
     "welcomp_saas_core.authentication.apps.AuthenticationConfig",
+    "welcomp_saas_core.authorization.apps.AuthorizationConfig",
+    "welcomp_saas_core.core.apps.CoreConfig",
+    "channels",
+    "rest_framework",
+    "rest_framework_simplejwt",
     # apps del proyecto consumidor
 ]
 AUTH_USER_MODEL = "users.CustomUser"
+TENANT_MODEL = "tenants.Client"
 TENANT_DOMAIN_MODEL = "tenants.Domain"
 PUBLIC_SCHEMA_NAME = "public"
 ```
@@ -210,8 +257,17 @@ PUBLIC_SCHEMA_NAME = "public"
 ```python
 MIDDLEWARE = [
     "django_tenants.middleware.main.TenantMainMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
     "welcomp_saas_core.authentication.middleware.TenantJWTValidationMiddleware",
 ]
+
+USE_I18N = True
+LANGUAGE_CODE = "es"
 ```
 
 ```python
@@ -226,6 +282,47 @@ AUTHENTICATION_BACKENDS = [
     "welcomp_saas_core.users.backends.TenantModelBackend",
     "welcomp_saas_core.users.backends.TenantPermissionBackend",
 ]
+```
+
+Para habilitar Channels, configura la aplicación ASGI y usa Redis como capa de canales fuera del entorno de pruebas:
+
+```python
+ASGI_APPLICATION = "config.asgi.application"
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {"hosts": [("127.0.0.1", 6379)]},
+    },
+}
+```
+
+### Registros con contexto del inquilino
+
+El core proporciona un filtro que admite solicitudes HTTP y registros de Channels, incluso cuando el esquema público no tiene un objeto de cliente:
+
+```python
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "tenant_context": {
+            "()": "welcomp_saas_core.core.logging.TenantContextFilter",
+        },
+    },
+    "formatters": {
+        "tenant": {
+            "format": "[%(schema_name)s:%(domain_url)s tenant_id=%(tenant_id)s] %(levelname)s %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "filters": ["tenant_context"],
+            "formatter": "tenant",
+        },
+    },
+    "root": {"handlers": ["console"], "level": "INFO"},
+}
 ```
 
 > Importante: el paquete no incluye archivos `urls.py` ni `urls_public.py` para los inquilinos. El proyecto consumidor debe definir sus rutas públicas y de inquilinos para que Django pueda resolver correctamente los dominios y el panel de administración de la plataforma.
@@ -266,7 +363,7 @@ urlpatterns = [
 ```bash
 python manage.py migrate
 python manage.py migrate_schemas
-python manage.py init_public_tenant --email admin@localhost --password admin123
+python manage.py init_public_tenant --email admin@localhost
 ```
 
 Esto deja el proyecto listo para entrar en `http://localhost:8000/admin/` con el usuario administrador público configurado.
@@ -288,83 +385,24 @@ python manage.py migrate_schemas
 Luego crea el inquilino público y el dominio `localhost` para que la administración global funcione correctamente. Este comando también crea el primer administrador público con permisos de plataforma:
 
 ```bash
-python manage.py init_public_tenant --email admin@localhost --password admin123
+python manage.py init_public_tenant --email admin@localhost
 ```
 
 Si prefieres crear el administrador público manualmente, también puedes hacerlo con el flujo clásico de Django, pero debes asegurarte de que existan el inquilino público y el dominio `localhost`; de lo contrario, no se podrá acceder al panel de administración:
 
 ```bash
-python manage.py createsuperuser --email admin@localhost --username admin
+python manage.py createsuperuser --email admin@localhost
 ```
 
 > Importante: `createsuperuser` por sí solo no crea el inquilino público ni el dominio `localhost`. Para la arquitectura multiinquilino, se recomienda el comando `init_public_tenant`, porque crea la estructura necesaria para el esquema público y el administrador global.
 
-El comando debe vivir en el proyecto cliente o en la app del paquete, siguiendo esta estructura:
+El paquete ya incluye el comando `init_public_tenant`; no es necesario copiarlo al proyecto consumidor. Si omites `--password`, el comando solicita la contraseña de forma interactiva y no la imprime en la salida:
 
-```text
-project_root/
-    app_name/
-        management/
-            commands/
-                init_public_tenant.py
+```bash
+python manage.py init_public_tenant --email admin@localhost
 ```
 
-Contenido recomendado del comando:
-
-```python
-from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
-from welcomp_saas_core.tenants.models import Client, Domain
-
-User = get_user_model()
-
-
-class Command(BaseCommand):
-    help = "Crea el inquilino público y el dominio localhost para el panel de administración del sistema"
-
-    def add_arguments(self, parser):
-        parser.add_argument("--email", default="admin@localhost")
-        parser.add_argument("--password", default="admin123")
-        parser.add_argument("--name", default="Público")
-        parser.add_argument("--schema", default="public")
-
-    def handle(self, *args, **options):
-        public_tenant, _ = Client.objects.get_or_create(
-            schema_name=options["schema"],
-            defaults={"name": options["name"], "on_trial": False},
-        )
-
-        Domain.objects.get_or_create(
-            domain="localhost",
-            defaults={"tenant": public_tenant, "is_primary": True},
-        )
-
-        user, created = User.objects.get_or_create(
-            email=options["email"],
-            defaults={
-                "is_staff": True,
-                "is_superuser": True,
-                "is_active": True,
-                "is_public_admin": True,
-                "tenant": None,
-            },
-        )
-
-        if created:
-            user.set_password(options["password"])
-            user.save()
-
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"\n✅ Inquilino público y dominio localhost configurados.\n"
-                f"Administración: http://localhost:8000/admin/\n"
-                f"Correo electrónico: {options['email']}\n"
-                f"Contraseña: {options['password']}"
-            )
-        )
-```
-
-Esto asegura que se pueda acceder al panel de administración pública en `http://localhost:8000/admin/` sin errores por no encontrar el inquilino.
+Al finalizar, el comando informa la dirección del panel y el correo configurado. La contraseña se mantiene fuera de los logs.
 
 ---
 
@@ -382,7 +420,7 @@ El inquilino público y el dominio principal deben configurarse una sola vez al 
 ```bash
 python manage.py migrate
 python manage.py migrate_schemas
-python manage.py init_public_tenant --email admin@localhost --password admin123
+python manage.py init_public_tenant --email admin@localhost
 ```
 
 Esto crea:
@@ -414,9 +452,9 @@ Este comando realiza lo siguiente:
 - crea el `Domain` asociado
 - crea el usuario administrador del inquilino
 - cambia al esquema del inquilino
-- crea los grupos `tenant_admin` y `tenant_member`
-- asigna permisos a esos grupos
-- agrega al usuario administrador a ambos grupos
+- crea los grupos `tenant_admin`, `tenant_operator`, `tenant_viewer` y el grupo legado `tenant_member`
+- asigna los permisos de administración al grupo `tenant_admin`
+- agrega al usuario administrador a los grupos `tenant_admin` y `tenant_member`
 
 La lógica real ya está implementada en el comando de gestión del paquete y es la referencia correcta para este flujo.
 
@@ -430,15 +468,18 @@ Los roles definidos por el usuario personalizado son:
 
 - `public_admin`
 - `tenant_admin`
+- `tenant_operator`
+- `tenant_viewer`
 - `tenant_member`
 
 Las reglas clave son:
 
 - `public_admin` no debe estar asociado a un inquilino
 - `tenant_admin` debe pertenecer a un inquilino
-- `tenant_member` debe pertenecer a un inquilino
+- `tenant_operator` y `tenant_viewer` deben pertenecer a un inquilino
+- `tenant_member` se conserva como rol legado de solo lectura
 - los permisos reales viven en `Group.permissions`
-- las propiedades del usuario (`is_tenant_admin`, `is_tenant_member`, etc.) facilitan las comprobaciones de acceso
+- `is_tenant_admin`, `is_tenant_operator`, `is_tenant_viewer` e `is_tenant_member` reflejan roles explícitos y su jerarquía
 
 Ejemplo:
 
@@ -449,12 +490,13 @@ from django.contrib.auth import get_user_model
 User = get_user_model()
 
 admin_group, _ = Group.objects.get_or_create(name=User.TENANT_ADMIN_ROLE)
-member_group, _ = Group.objects.get_or_create(name=User.TENANT_MEMBER_ROLE)
+operator_group, _ = Group.objects.get_or_create(name=User.TENANT_OPERATOR_ROLE)
+viewer_group, _ = Group.objects.get_or_create(name=User.TENANT_VIEWER_ROLE)
 
-user.groups.add(admin_group)
+user.groups.add(operator_group)
 ```
 
-Esto es lo que hace que el usuario reciba permisos dentro del inquilino.
+Asigna únicamente el rol que corresponda al usuario. Los permisos de Django que necesite cada rol deben limitarse a las operaciones del negocio; evita conceder `Permission.objects.all()` de forma indiscriminada.
 
 ---
 
@@ -474,8 +516,7 @@ Un patrón recomendado es crear una vista o servicio propio:
 
 ```python
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group, Permission
-from django.db import connection
+from django.contrib.auth.models import Group
 from django_tenants.utils import schema_context
 
 from welcomp_saas_core.tenants.models import Client, Domain
@@ -483,7 +524,23 @@ from welcomp_saas_core.tenants.models import Client, Domain
 User = get_user_model()
 
 
-def provision_tenant_for_customer(schema_name, name, domain_name, admin_email, password):
+def provision_tenant_for_customer(
+    schema_name,
+    name,
+    domain_name,
+    admin_email,
+    password,
+    role=User.TENANT_OPERATOR_ROLE,
+):
+    role_names = (
+        User.TENANT_ADMIN_ROLE,
+        User.TENANT_OPERATOR_ROLE,
+        User.TENANT_VIEWER_ROLE,
+        User.TENANT_MEMBER_ROLE,
+    )
+    if role not in role_names:
+        raise ValueError("El rol indicado no está permitido para un inquilino.")
+
     tenant = Client.objects.create(schema_name=schema_name, name=name)
     Domain.objects.create(domain=domain_name, tenant=tenant, is_primary=True)
 
@@ -491,20 +548,20 @@ def provision_tenant_for_customer(schema_name, name, domain_name, admin_email, p
         email=admin_email,
         password=password,
         tenant=tenant,
-        is_staff=True,
+        is_staff=role == User.TENANT_ADMIN_ROLE,
     )
 
     with schema_context(schema_name):
-        admin_group, _ = Group.objects.get_or_create(name=User.TENANT_ADMIN_ROLE)
-        member_group, _ = Group.objects.get_or_create(name=User.TENANT_MEMBER_ROLE)
-
-        admin_group.permissions.set(Permission.objects.all())
-        admin_user.groups.add(admin_group, member_group)
+        groups = {
+            role_name: Group.objects.get_or_create(name=role_name)[0]
+            for role_name in role_names
+        }
+        admin_user.groups.add(groups[role])
 
     return tenant
 ```
 
-Esto mantiene el core limpio, reutilizable y desacoplado de la lógica comercial del cliente.
+El ejemplo crea los grupos base y asigna solo el rol solicitado. Configura los permisos de Django por aplicación y acción; no concedas `Permission.objects.all()` indiscriminadamente. Esto mantiene el core desacoplado de las reglas comerciales del consumidor.
 
 ---
 
@@ -560,7 +617,8 @@ Estas dos piezas ayudan a evitar el problema más común en SaaS multiinquilino:
 
 La recomendación es clara:
 
-- `tenant_admin` y `tenant_member` son roles base del core
+- `tenant_admin`, `tenant_operator` y `tenant_viewer` son los roles base del core
+- `tenant_member` se conserva como alias legado de visor
 - los modelos de negocio del consumidor deben heredar del mixin de inquilino
 - los paneles de administración del consumidor deben usar el mixin correspondiente para fijar el inquilino actual y ocultar su selección
 
@@ -598,18 +656,27 @@ user = User.objects.create_user(
 ### 3. Asignar un rol dentro del inquilino
 
 ```python
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django_tenants.utils import schema_context
 
-admin_group, _ = Group.objects.get_or_create(name=User.TENANT_ADMIN_ROLE)
-user.groups.add(admin_group)
+User = get_user_model()
+
+with schema_context(client.schema_name):
+    admin_group, _ = Group.objects.get_or_create(name=User.TENANT_ADMIN_ROLE)
+    user.groups.add(admin_group)
 ```
 
 ### 4. Consultar permisos
 
 ```python
 user.is_tenant_admin
+user.is_tenant_operator
+user.is_tenant_viewer
 user.is_tenant_member
 user.has_tenant_role("tenant_admin")
+user.has_tenant_role("tenant_operator")
+user.has_tenant_role("tenant_viewer")
 user.is_public_admin
 ```
 
@@ -629,6 +696,31 @@ El flujo típico es:
 
 Esto evita que un usuario de un inquilino pueda operar sobre otro.
 
+El middleware JWT no cambia de esquema para seguir un cliente arbitrario indicado por el token. El cliente del token debe coincidir con el que el middleware de `django-tenants` resolvió a partir del dominio de la solicitud; si no coincide o no existe, la solicitud se rechaza. En rutas API se devuelve un error JSON `403`; el panel de administración conserva el manejo HTML de Django.
+
+## WebSockets con Channels
+
+El router ASGI del core se importa después de inicializar Django y se usa para las conexiones WebSocket:
+
+```python
+import os
+from channels.routing import ProtocolTypeRouter
+from django.core.asgi import get_asgi_application
+from welcomp_saas_core.tenants.routing import tenant_ws_router
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+django_asgi_app = get_asgi_application()
+
+application = ProtocolTypeRouter({
+    "http": django_asgi_app,
+    "websocket": tenant_ws_router,
+})
+```
+
+`TenantChannelsMiddleware` resuelve el dominio en el esquema público, agrega `tenant`, `tenant_schema` y `tenant_domain` al `scope`, y rechaza conexiones anónimas o asociadas a otro cliente. Define `websocket_urlpatterns` en `routing.py` de tus apps para que el core las descubra desde `TENANT_APPS`. Para consultas ORM síncronas en consumidores asíncronos, usa `tenant_database_sync_to_async`; establece el esquema para cada operación y lo restaura al terminar.
+
+En producción, configura `ASGI_APPLICATION`, un servidor ASGI como Daphne y una capa de Channels basada en Redis. Publica el tráfico WebSocket a través del proxy inverso HTTPS y no expongas el puerto interno de Daphne directamente a Internet.
+
 ---
 
 ## Patrón de integración para nuevos proyectos
@@ -637,14 +729,14 @@ La recomendación es mantener esta separación:
 
 - `welcomp_saas_core`: infraestructura reutilizable
 - `proyecto consumidor`: lógica de negocio y modelos del dominio
-- `app de consumo`: endpoints, serializers, vistas y casos de uso del producto
+- `app de consumo`: puntos de acceso, serializadores, vistas y casos de uso del producto
 
 Ejemplo de estructura:
 
 ```text
-my_project/
+mi_proyecto/
     apps/
-        billing/
+        facturacion/
         crm/
         reporting/
     config/

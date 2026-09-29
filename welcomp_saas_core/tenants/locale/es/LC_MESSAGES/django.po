@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: welcomp-saas-core\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-28 17:52-0500\n"
+"POT-Creation-Date: 2026-09-29 12:25-0500\n"
 "PO-Revision-Date: 2026-09-28 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Español\n"
@@ -12,155 +12,266 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: admin.py
+#: .\admin.py:28
 msgid "Basic information"
 msgstr "Información básica"
 
-msgid "Schema names must contain 1 to 63 characters and cannot start with \"pg_\"."
-msgstr "Los nombres de esquema deben tener entre 1 y 63 caracteres y no pueden comenzar con \"pg_\"."
+#: .\admin.py:30
+msgid ""
+"Schema names must contain 1 to 63 characters and cannot start with \"pg_\"."
+msgstr ""
+"Los nombres de esquema deben tener entre 1 y 63 caracteres y no pueden "
+"comenzar con \"pg_\"."
 
+#: .\admin.py:32
 msgid "Subscription"
 msgstr "Suscripción"
 
-#: apps.py
+#: .\apps.py:14
 msgid "Tenants"
 msgstr "Clientes"
 
-#: management/commands/init_public_tenant.py
-msgid "Create the public tenant and localhost domain for the platform administrator."
-msgstr "Crea el cliente público y el dominio localhost para el administrador de la plataforma."
+#: .\management\commands\init_public_tenant.py:12
+msgid ""
+"Create the public tenant and localhost domain for the platform administrator."
+msgstr ""
+"Crea el cliente público y el dominio localhost para el administrador de la "
+"plataforma."
 
-msgid "\nSetup complete.\nPublic admin available at: http://localhost:8000/admin/\nEmail: %(email)s\nPassword: %(password)s"
-msgstr "\nConfiguración completada.\nAdministración pública disponible en: http://localhost:8000/admin/\nCorreo electrónico: %(email)s\nContraseña: %(password)s"
+#: .\management\commands\init_public_tenant.py:24
+msgid "Enter a password for the public administrator: "
+msgstr "Introduce una contraseña para el administrador público: "
 
-#: management/commands/provision_tenant.py
+#: .\management\commands\init_public_tenant.py:27
+msgid "The public administrator password cannot be empty."
+msgstr "La contraseña del administrador público no puede estar vacía."
+
+#: .\management\commands\init_public_tenant.py:64
+#, python-format
+msgid ""
+"\n"
+"Setup complete.\n"
+"Public admin available at: http://localhost:8000/admin/\n"
+"Email: %(email)s"
+msgstr ""
+"\n"
+"Configuración completada.\n"
+"Administración pública disponible en: http://localhost:8000/admin/\n"
+"Correo electrónico: %(email)s"
+
+#: .\management\commands\provision_tenant.py:13
 msgid "Create a tenant, domain, first administrator, groups, and permissions."
-msgstr "Crea un cliente, un dominio, su primer administrador, grupos y permisos."
+msgstr ""
+"Crea un cliente, un dominio, su primer administrador, grupos y permisos."
 
+#: .\management\commands\provision_tenant.py:16
 msgid "Schema name for the new tenant."
 msgstr "Nombre del esquema para el nuevo cliente."
 
+#: .\management\commands\provision_tenant.py:17
 msgid "Public name of the tenant."
 msgstr "Nombre público del cliente."
 
+#: .\management\commands\provision_tenant.py:18
 msgid "Primary domain for the tenant."
 msgstr "Dominio principal del cliente."
 
+#: .\management\commands\provision_tenant.py:19
 msgid "Email address for the tenant administrator."
 msgstr "Dirección de correo electrónico del administrador del cliente."
 
+#: .\management\commands\provision_tenant.py:28
 #, python-format
 msgid "Enter the password for user '%(email)s': "
 msgstr "Introduce la contraseña del usuario '%(email)s': "
 
+#: .\management\commands\provision_tenant.py:31
 msgid "The password cannot be empty."
 msgstr "La contraseña no puede estar vacía."
 
+#: .\management\commands\provision_tenant.py:36
 #, python-format
 msgid "Schema '%(schema)s' already exists."
 msgstr "El esquema '%(schema)s' ya existe."
 
+#: .\management\commands\provision_tenant.py:39
 #, python-format
 msgid "Creating tenant '%(name)s' with schema '%(schema)s'..."
 msgstr "Creando el cliente '%(name)s' con el esquema '%(schema)s'..."
 
+#: .\management\commands\provision_tenant.py:45
 #, python-format
 msgid "Domain '%(domain)s' already exists."
 msgstr "El dominio '%(domain)s' ya existe."
 
+#: .\management\commands\provision_tenant.py:49
 #, python-format
 msgid "Domain '%(domain)s' created and linked."
 msgstr "El dominio '%(domain)s' se creó y se vinculó correctamente."
 
+#: .\management\commands\provision_tenant.py:56
 #, python-format
 msgid "A user with email '%(email)s' already exists."
 msgstr "Ya existe un usuario con el correo electrónico '%(email)s'."
 
+#: .\management\commands\provision_tenant.py:66
 #, python-format
 msgid "Administrator '%(email)s' created and linked to tenant '%(name)s'."
-msgstr "Se creó el administrador '%(email)s' y se vinculó al cliente '%(name)s'."
+msgstr ""
+"Se creó el administrador '%(email)s' y se vinculó al cliente '%(name)s'."
 
+#: .\management\commands\provision_tenant.py:74
 #, python-format
 msgid "Switching to schema '%(schema)s' to create groups and permissions..."
 msgstr "Cambiando al esquema '%(schema)s' para crear grupos y permisos..."
 
+#: .\management\commands\provision_tenant.py:96
 #, python-format
 msgid "Administrator permissions assigned to group '%(group)s'."
 msgstr "Se asignaron permisos de administración al grupo '%(group)s'."
 
+#: .\management\commands\provision_tenant.py:103
 #, python-format
-msgid "User '%(email)s' added to tenant groups '%(admin_group)s' and '%(member_group)s'."
-msgstr "El usuario '%(email)s' se agregó a los grupos del cliente '%(admin_group)s' y '%(member_group)s'."
+msgid ""
+"User '%(email)s' added to tenant groups '%(admin_group)s' and "
+"'%(member_group)s'."
+msgstr ""
+"El usuario '%(email)s' se agregó a los grupos del cliente '%(admin_group)s' "
+"y '%(member_group)s'."
 
+#: .\management\commands\provision_tenant.py:113
 msgid "Restored the 'public' schema context."
 msgstr "Se restauró el contexto del esquema 'public'."
 
+#: .\management\commands\provision_tenant.py:116
 #, python-format
 msgid "Tenant creation failed: %(error)s"
 msgstr "No se pudo crear el cliente: %(error)s"
 
+#: .\management\commands\provision_tenant.py:119
 #, python-format
-msgid "\nSetup complete. Tenant '%(name)s' is ready at http://%(domain)s:8000/admin/"
-msgstr "\nConfiguración completada. El cliente '%(name)s' está listo en http://%(domain)s:8000/admin/"
+msgid ""
+"\n"
+"Setup complete. Tenant '%(name)s' is ready at http://%(domain)s:8000/admin/"
+msgstr ""
+"\n"
+"Configuración completada. El cliente '%(name)s' está listo en http://"
+"%(domain)s:8000/admin/"
 
-#: management/commands/setup_demo.py
+#: .\management\commands\setup_demo.py:16
 msgid "Create demo tenants with sample data for testing."
 msgstr "Crea Clientes de demostración con datos de ejemplo para pruebas."
 
+#: .\management\commands\setup_demo.py:24
 msgid "Creating the public tenant for admin access..."
 msgstr "Creando el cliente público para acceder al panel de administración..."
 
+#: .\management\commands\setup_demo.py:41
 msgid "Public tenant created for http://localhost:8000/admin\n"
 msgstr "Se creó el cliente público para http://localhost:8000/admin\n"
 
+#: .\management\commands\setup_demo.py:45
 msgid "Public tenant already exists; skipping.\n"
 msgstr "El cliente público ya existe; se omite.\n"
 
+#: .\management\commands\setup_demo.py:68
 #, python-format
 msgid "Tenant \"%(name)s\" already exists; skipping."
 msgstr "El cliente \"%(name)s\" ya existe; se omite."
 
+#: .\management\commands\setup_demo.py:73
 #, python-format
 msgid "Creating tenant: %(name)s"
 msgstr "Creando el cliente: %(name)s"
 
+#: .\management\commands\setup_demo.py:108
 #, python-format
-msgid "Created tenant \"%(name)s\"\n   URL: http://%(domain)s:8000\n   Demo user: demo / demo123"
-msgstr "Se creó el cliente \"%(name)s\"\n   Dirección: http://%(domain)s:8000\n   Usuario de demostración: demo / demo123"
+msgid ""
+"Created tenant \"%(name)s\"\n"
+"   URL: http://%(domain)s:8000\n"
+"   Demo user: demo / demo123"
+msgstr ""
+"Se creó el cliente \"%(name)s\"\n"
+"   Dirección: http://%(domain)s:8000\n"
+"   Usuario de demostración: demo / demo123"
 
-msgid "\n\nDemo setup complete!\nDemo credentials (same for both tenants):\n   Username: demo\n   Password: demo123\n\nAccess points:\n   Admin panel: http://localhost:8000/admin/\n   School 1 API: http://school1.localhost:8000/api/\n   School 2 API: http://school2.localhost:8000/api/\n\nTo get JWT tokens, POST to: http://school1.localhost:8000/api/token/\n   with {\"username\": \"demo\", \"password\": \"demo123\"}\n\nTo create an admin superuser: python manage.py createsuperuser"
-msgstr "\n\n¡Configuración de demostración completada!\nCredenciales de demostración (iguales para ambos Clientes):\n   Usuario: demo\n   Contraseña: demo123\n\nDirecciones de acceso:\n   Panel de administración: http://localhost:8000/admin/\n   API de la escuela 1: http://school1.localhost:8000/api/\n   API de la escuela 2: http://school2.localhost:8000/api/\n\nPara obtener tokens JWT, envía una solicitud POST a: http://school1.localhost:8000/api/token/\n   con {\"username\": \"demo\", \"password\": \"demo123\"}\n\nPara crear un superusuario administrador: python manage.py createsuperuser"
+#: .\management\commands\setup_demo.py:118
+msgid ""
+"\n"
+"\n"
+"Demo setup complete!\n"
+"Demo credentials (same for both tenants):\n"
+"   Username: demo\n"
+"   Password: demo123\n"
+"\n"
+"Access points:\n"
+"   Admin panel: http://localhost:8000/admin/\n"
+"   School 1 API: http://school1.localhost:8000/api/\n"
+"   School 2 API: http://school2.localhost:8000/api/\n"
+"\n"
+"To get JWT tokens, POST to: http://school1.localhost:8000/api/token/\n"
+"   with {\"username\": \"demo\", \"password\": \"demo123\"}\n"
+"\n"
+"To create an admin superuser: python manage.py createsuperuser"
+msgstr ""
+"\n"
+"\n"
+"¡Configuración de demostración completada!\n"
+"Credenciales de demostración (iguales para ambos Clientes):\n"
+"   Usuario: demo\n"
+"   Contraseña: demo123\n"
+"\n"
+"Direcciones de acceso:\n"
+"   Panel de administración: http://localhost:8000/admin/\n"
+"   API de la escuela 1: http://school1.localhost:8000/api/\n"
+"   API de la escuela 2: http://school2.localhost:8000/api/\n"
+"\n"
+"Para obtener tokens JWT, envía una solicitud POST a: http://"
+"school1.localhost:8000/api/token/\n"
+"   con {\"username\": \"demo\", \"password\": \"demo123\"}\n"
+"\n"
+"Para crear un superusuario administrador: python manage.py createsuperuser"
 
-#: models.py
+#: .\models.py:14
 msgid "Name"
 msgstr "Nombre"
 
+#: .\models.py:14
 msgid "Tenant name (for example, 'School 1')."
 msgstr "Nombre del cliente (por ejemplo, 'Escuela 1')."
 
+#: .\models.py:15
 msgid "Created on"
 msgstr "Fecha de creación"
 
+#: .\models.py:16
 msgid "Paid until"
 msgstr "Pagado hasta"
 
+#: .\models.py:16
 msgid "Subscription end date."
 msgstr "Fecha de finalización de la suscripción."
 
+#: .\models.py:17
 msgid "On trial"
 msgstr "En período de prueba"
 
+#: .\models.py:17
 msgid "Whether this tenant is on a trial."
 msgstr "Indica si este cliente está en período de prueba."
 
+#: .\models.py:27
 msgid "tenant"
 msgstr "cliente"
 
+#: .\models.py:28
 msgid "tenants"
 msgstr "Clientes"
 
+#: .\models.py:41
 msgid "domain"
 msgstr "dominio"
 
+#: .\models.py:42
 msgid "domains"
 msgstr "dominios"

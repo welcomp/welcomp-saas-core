@@ -1,8 +1,12 @@
+import json
 from unittest.mock import patch
+from types import SimpleNamespace
+from types import SimpleNamespace
 
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
+from django.core.exceptions import PermissionDenied
 from django.db import OperationalError, connection
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, TestCase
@@ -11,11 +15,79 @@ from django_tenants.utils import get_public_schema_name, schema_context
 
 from welcomp_saas_core.authentication.middleware import TenantJWTValidationMiddleware
 from welcomp_saas_core.tenants.models import Client
-from welcomp_saas_core.users.admin import CustomUserAdmin
-from welcomp_saas_core.users.permissions import TenantRolePermission
+from welcomp_saas_core.users.backends import TenantPermissionBackend
+from welcomp_saas_core.users.admin import CustomUserAdmin, CustomUserCreationForm
+from welcomp_saas_core.users.backends import TenantModelBackend
+from welcomp_saas_core.users.permissions import TenantRolePermission, TenantViewerPermission
 
 
 class TenantJWTValidationMiddlewareTests(SimpleTestCase):
+    def test_request_tenant_is_populated_without_jwt(self):
+        tenant = SimpleNamespace(schema_name='tenant_alpha')
+        request = RequestFactory().get('/api/items/')
+        request.user = None
+
+        with patch(
+            'welcomp_saas_core.authentication.middleware.connection',
+            SimpleNamespace(tenant=tenant),
+        ):
+            TenantJWTValidationMiddleware(lambda req: HttpResponse('ok'))(request)
+
+        self.assertIs(request.tenant, tenant)
+
+    def test_jwt_cannot_switch_the_tenant_selected_by_the_request_host(self):
+        host_tenant = SimpleNamespace(pk=1, schema_name='tenant_alpha')
+        token_tenant = SimpleNamespace(pk=2, schema_name='tenant_beta')
+        request = RequestFactory().get('/admin/')
+        request.META['HTTP_AUTHORIZATION'] = 'Bearer valid-token'
+        request.user = None
+        request.tenant = host_tenant
+        connection = SimpleNamespace(
+            schema_name='tenant_alpha',
+            tenant=host_tenant,
+        )
+
+        with patch('welcomp_saas_core.authentication.middleware.connection', connection):
+            with patch(
+                'welcomp_saas_core.authentication.middleware.JWTAuthentication.get_validated_token',
+                return_value=type('Token', (), {'payload': {'schema_name': 'tenant_beta'}})(),
+            ):
+                with patch.object(
+                    TenantJWTValidationMiddleware,
+                    '_resolve_valid_tenant',
+                    return_value=token_tenant,
+                ):
+                    middleware = TenantJWTValidationMiddleware(lambda req: HttpResponse('ok'))
+                    with self.assertRaises(PermissionDenied):
+                        middleware(request)
+
+    def test_api_tenant_mismatch_returns_standard_json_error(self):
+        host_tenant = SimpleNamespace(pk=1, schema_name='tenant_alpha')
+        token_tenant = SimpleNamespace(pk=2, schema_name='tenant_beta')
+        request = RequestFactory().get('/api/items/', HTTP_ACCEPT='application/json')
+        request.META['HTTP_AUTHORIZATION'] = 'Bearer valid-token'
+        request.user = None
+        request.tenant = host_tenant
+        connection = SimpleNamespace(schema_name='tenant_alpha', tenant=host_tenant)
+
+        with patch('welcomp_saas_core.authentication.middleware.connection', connection):
+            with patch(
+                'welcomp_saas_core.authentication.middleware.JWTAuthentication.get_validated_token',
+                return_value=type('Token', (), {'payload': {'schema_name': 'tenant_beta'}})(),
+            ):
+                with patch.object(
+                    TenantJWTValidationMiddleware,
+                    '_resolve_valid_tenant',
+                    return_value=token_tenant,
+                ):
+                    response = TenantJWTValidationMiddleware(lambda req: self.fail('Request was not rejected'))(request)
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            json.loads(response.content),
+            {'detail': 'El inquilino del token no coincide con el inquilino de la solicitud.'},
+        )
+
     def test_invalid_tenant_claim_keeps_public_schema(self):
         connection.set_schema_to_public()
         request = RequestFactory().get('/admin/login/')
@@ -25,9 +97,10 @@ class TenantJWTValidationMiddlewareTests(SimpleTestCase):
         with patch('welcomp_saas_core.authentication.middleware.JWTAuthentication.get_validated_token') as mocked:
             mocked.return_value = type('Token', (), {'payload': {'schema_name': 'missing_tenant'}})()
             with patch.object(TenantJWTValidationMiddleware, '_resolve_valid_tenant', return_value=None):
-                response = TenantJWTValidationMiddleware(lambda req: HttpResponse('ok'))(request)
+                middleware = TenantJWTValidationMiddleware(lambda req: HttpResponse('ok'))
+                with self.assertRaises(PermissionDenied):
+                    middleware(request)
 
-        self.assertEqual(response.status_code, 200)
         self.assertEqual(connection.schema_name, get_public_schema_name())
 
     def test_database_errors_during_tenant_lookup_are_not_hidden(self):
@@ -41,6 +114,27 @@ class TenantJWTValidationMiddlewareTests(SimpleTestCase):
                 middleware = TenantJWTValidationMiddleware(lambda req: HttpResponse('ok'))
                 with self.assertRaisesMessage(OperationalError, 'lookup failed'):
                     middleware(request)
+
+
+class TenantPermissionTenantBindingTests(SimpleTestCase):
+    def test_groups_are_not_read_when_active_tenant_does_not_match_user(self):
+        user = SimpleNamespace(
+            is_active=True,
+            is_superuser=False,
+            tenant_id=11,
+            groups=SimpleNamespace(all=lambda: []),
+        )
+        active_tenant = SimpleNamespace(id=22)
+
+        with patch(
+            'welcomp_saas_core.users.backends.connection',
+            SimpleNamespace(tenant=active_tenant, schema_name='tenant_beta'),
+        ):
+            with patch('welcomp_saas_core.users.backends.schema_context') as schema_context:
+                permissions = TenantPermissionBackend()._permissions_for_user(user)
+
+        self.assertEqual(permissions, set())
+        schema_context.assert_not_called()
 
 
 class PublicAdminLoginIntegrationTests(TestCase):
@@ -63,7 +157,174 @@ class PublicAdminLoginIntegrationTests(TestCase):
         )
 
 
+class TenantSuperuserAuthenticationTests(SimpleTestCase):
+    def setUp(self):
+        self.user = SimpleNamespace(
+            is_active=True,
+            is_superuser=True,
+            tenant_id=None,
+            check_password=lambda password: password == 'correct-password',
+        )
+        self.user_model = SimpleNamespace(
+            DoesNotExist=LookupError,
+            objects=SimpleNamespace(get=lambda **kwargs: self.user),
+        )
+        self.request = type('Request', (), {'tenant': None})()
+
+    def test_tenant_superuser_is_rejected_with_wrong_password(self):
+        with patch('welcomp_saas_core.users.backends.connection', SimpleNamespace(schema_name='tenant_alpha')):
+            with patch('welcomp_saas_core.users.backends.get_user_model', return_value=self.user_model):
+                result = TenantModelBackend().authenticate(
+                    self.request,
+                    username='admin@example.com',
+                    password='wrong-password',
+                )
+
+        self.assertIsNone(result)
+
+    def test_tenant_superuser_is_accepted_with_correct_password(self):
+        with patch('welcomp_saas_core.users.backends.connection', SimpleNamespace(schema_name='tenant_alpha')):
+            with patch('welcomp_saas_core.users.backends.get_user_model', return_value=self.user_model):
+                result = TenantModelBackend().authenticate(
+                    self.request,
+                    username='admin@example.com',
+                    password='correct-password',
+                )
+
+        self.assertIs(result, self.user)
+
+
+class CustomUserAdminTenantFieldTests(SimpleTestCase):
+    def _public_fieldsets(self, is_superuser):
+        request = SimpleNamespace(
+            user=SimpleNamespace(
+                is_authenticated=True,
+                is_superuser=is_superuser,
+                is_public_admin=not is_superuser,
+                is_tenant_admin=False,
+            ),
+        )
+        admin = CustomUserAdmin(get_user_model(), AdminSite())
+        with patch(
+            'welcomp_saas_core.users.admin.connection',
+            SimpleNamespace(schema_name='public'),
+        ):
+            return admin.get_fieldsets(request, obj=object())
+
+    def test_public_admin_non_superuser_does_not_receive_tenant_or_privilege_fields(self):
+        fieldsets = self._public_fieldsets(is_superuser=False)
+        fields = [field for _, options in fieldsets for field in options.get('fields', ())]
+
+        self.assertNotIn('tenant', fields)
+        self.assertNotIn('is_superuser', fields)
+        self.assertNotIn('is_public_admin', fields)
+        self.assertNotIn('user_permissions', fields)
+        self.assertNotIn('groups', fields)
+
+    def test_public_superuser_can_manage_tenant_and_privileged_fields(self):
+        fieldsets = self._public_fieldsets(is_superuser=True)
+        fields = [field for _, options in fieldsets for field in options.get('fields', ())]
+
+        self.assertIn('tenant', fields)
+        self.assertIn('is_superuser', fields)
+        self.assertIn('user_permissions', fields)
+
+    def test_tenant_admin_cannot_assign_groups_or_other_roles(self):
+        request = SimpleNamespace(
+            user=SimpleNamespace(
+                is_authenticated=True,
+                is_superuser=False,
+                is_public_admin=False,
+                is_tenant_admin=True,
+            ),
+        )
+        admin = CustomUserAdmin(get_user_model(), AdminSite())
+
+        with patch(
+            'welcomp_saas_core.users.admin.connection',
+            SimpleNamespace(schema_name='tenant_alpha'),
+        ):
+            fieldsets = admin.get_fieldsets(request, obj=object())
+
+        fields = [field for _, options in fieldsets for field in options.get('fields', ())]
+        self.assertNotIn('groups', fields)
+        self.assertNotIn('user_permissions', fields)
+        self.assertNotIn('tenant', fields)
+
+
+class CustomUserCreationFormTenantTests(TestCase):
+    def test_public_schema_creation_does_not_bind_user_to_public_tenant(self):
+        public_tenant = SimpleNamespace(pk=1, schema_name='public')
+        request = SimpleNamespace(tenant=public_tenant)
+        form = CustomUserCreationForm(
+            data={
+                'email': 'new.user@example.com',
+                'password1': 'StrongPass123!Secure',
+                'password2': 'StrongPass123!Secure',
+            },
+            request=request,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
+        with patch(
+            'welcomp_saas_core.users.admin.connection',
+            SimpleNamespace(schema_name='public'),
+        ):
+            user = form.save(commit=False)
+
+        self.assertIsNone(user.tenant_id)
+
+
+class PublicAdminTenantSaveTests(TestCase):
+    def setUp(self):
+        self.user_model = get_user_model()
+        self.tenant = Client(schema_name='public_admin_target', name='Target tenant')
+        self.tenant.auto_create_schema = False
+        self.tenant.save()
+        self.public_admin = SimpleNamespace(is_superuser=False, is_public_admin=True)
+        self.request = SimpleNamespace(user=self.public_admin, tenant=None)
+        self.admin = CustomUserAdmin(self.user_model, AdminSite())
+
+    def test_public_admin_cannot_change_existing_users_tenant(self):
+        user = self.user_model.objects.create_user(
+            email='existing.user@example.com',
+            password='StrongPass123!',
+            tenant=self.tenant,
+        )
+        changed_user = self.user_model.objects.get(pk=user.pk)
+        changed_user.tenant = None
+
+        with patch(
+            'welcomp_saas_core.users.admin.connection',
+            SimpleNamespace(schema_name='public'),
+        ):
+            self.admin.save_model(self.request, changed_user, form=None, change=True)
+
+        user.refresh_from_db()
+        self.assertEqual(user.tenant_id, self.tenant.pk)
+
+    def test_public_admin_cannot_assign_tenant_when_creating_user(self):
+        user = self.user_model(
+            email='new.user@example.com',
+            tenant=self.tenant,
+        )
+        user.set_password('StrongPass123!')
+
+        with patch(
+            'welcomp_saas_core.users.admin.connection',
+            SimpleNamespace(schema_name='public'),
+        ):
+            self.admin.save_model(self.request, user, form=None, change=False)
+
+        user.refresh_from_db()
+        self.assertIsNone(user.tenant_id)
+
+
 class TenantPermissionBackendTests(TenantTestCase):
+    @classmethod
+    def get_test_schema_name(cls):
+        return 'users_permission_suite_test'
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -128,6 +389,79 @@ class TenantPermissionBackendTests(TenantTestCase):
             self.assertTrue(user.has_tenant_role('tenant_admin'))
             self.assertFalse(user.has_tenant_role('public_admin'))
             self.assertTrue(user.has_tenant_role('tenant_member'))
+        finally:
+            connection.set_schema_to_public()
+
+    def test_operator_and_viewer_roles_are_distinct_and_hierarchical(self):
+        with schema_context('public'):
+            operator = self.User.objects.create_user(
+                email='tenant.operator@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+            viewer = self.User.objects.create_user(
+                email='tenant.viewer@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+
+        connection.set_tenant(self.tenant)
+        try:
+            operator_group, _ = Group.objects.get_or_create(name=self.User.TENANT_OPERATOR_ROLE)
+            viewer_group, _ = Group.objects.get_or_create(name=self.User.TENANT_VIEWER_ROLE)
+            operator.groups.add(operator_group)
+            viewer.groups.add(viewer_group)
+
+            self.assertTrue(operator.is_tenant_operator)
+            self.assertTrue(operator.is_tenant_viewer)
+            self.assertFalse(operator.is_tenant_admin)
+            self.assertTrue(viewer.is_tenant_viewer)
+            self.assertFalse(viewer.is_tenant_operator)
+            self.assertFalse(viewer.is_tenant_admin)
+            self.assertIn(self.User.TENANT_OPERATOR_ROLE, self.User.get_role_policy_matrix())
+            self.assertIn(self.User.TENANT_VIEWER_ROLE, self.User.get_role_policy_matrix())
+        finally:
+            connection.set_schema_to_public()
+
+    def test_legacy_tenant_bound_user_defaults_to_viewer_only(self):
+        with schema_context('public'):
+            user = self.User.objects.create_user(
+                email='tenant.legacy.viewer@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+
+        connection.set_tenant(self.tenant)
+        try:
+            legacy_group, _ = Group.objects.get_or_create(name=self.User.TENANT_MEMBER_ROLE)
+            user.groups.add(legacy_group)
+
+            self.assertTrue(user.is_tenant_viewer)
+            self.assertTrue(user.is_tenant_member)
+            self.assertFalse(user.is_tenant_operator)
+            self.assertFalse(user.is_tenant_admin)
+
+            request = type(
+                'Req',
+                (),
+                {'user': user, 'tenant': self.tenant, 'method': 'GET', 'is_authenticated': True},
+            )()
+            self.assertTrue(TenantViewerPermission().has_permission(request, object()))
+        finally:
+            connection.set_schema_to_public()
+
+    def test_tenant_binding_without_a_role_does_not_grant_membership(self):
+        with schema_context('public'):
+            user = self.User.objects.create_user(
+                email='tenant.unassigned@example.com',
+                password='secret123',
+                tenant=self.tenant,
+            )
+
+        connection.set_tenant(self.tenant)
+        try:
+            self.assertFalse(user.is_tenant_member)
+            self.assertFalse(user.is_tenant_viewer)
         finally:
             connection.set_schema_to_public()
 

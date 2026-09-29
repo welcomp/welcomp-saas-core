@@ -10,6 +10,10 @@ from welcomp_saas_core.authorization.permissions import TenantRolePermission
 
 class AuthorizationCoreTests(TenantTestCase):
     @classmethod
+    def get_test_schema_name(cls):
+        return "auth_core_suite_test"
+
+    @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.User = get_user_model()
@@ -88,5 +92,59 @@ class AuthorizationCoreTests(TenantTestCase):
                 {"user": member_user, "tenant": self.tenant, "method": "GET", "is_authenticated": True},
             )()
             self.assertTrue(TenantRolePermission().has_permission(request, DummyView()))
+        finally:
+            connection.set_schema_to_public()
+
+    def test_operator_can_write_and_viewer_is_read_only(self):
+        with schema_context("public"):
+            operator = self.User.objects.create_user(
+                email="operator@authcore.test",
+                password="secret123",
+                tenant=self.tenant,
+            )
+            viewer = self.User.objects.create_user(
+                email="viewer@authcore.test",
+                password="secret123",
+                tenant=self.tenant,
+            )
+            operator_group, _ = Group.objects.get_or_create(name=self.User.TENANT_OPERATOR_ROLE)
+            viewer_group, _ = Group.objects.get_or_create(name=self.User.TENANT_VIEWER_ROLE)
+            operator.groups.add(operator_group)
+            viewer.groups.add(viewer_group)
+
+        connection.set_tenant(self.tenant)
+        try:
+            class WriteView:
+                required_role = "operator"
+
+            class ReadView:
+                required_role = "viewer"
+
+            operator_request = type(
+                "Req",
+                (),
+                {"user": operator, "tenant": self.tenant, "method": "POST", "is_authenticated": True},
+            )()
+            viewer_write_request = type(
+                "Req",
+                (),
+                {"user": viewer, "tenant": self.tenant, "method": "POST", "is_authenticated": True},
+            )()
+            viewer_read_request = type(
+                "Req",
+                (),
+                {"user": viewer, "tenant": self.tenant, "method": "GET", "is_authenticated": True},
+            )()
+            operator_read_request = type(
+                "Req",
+                (),
+                {"user": operator, "tenant": self.tenant, "method": "GET", "is_authenticated": True},
+            )()
+
+            self.assertTrue(TenantRolePermission().has_permission(operator_request, WriteView()))
+            self.assertFalse(TenantRolePermission().has_permission(viewer_write_request, WriteView()))
+            self.assertTrue(TenantRolePermission().has_permission(operator_read_request, ReadView()))
+            self.assertTrue(TenantRolePermission().has_permission(viewer_read_request, ReadView()))
+            self.assertFalse(TenantRolePermission().has_permission(viewer_write_request, ReadView()))
         finally:
             connection.set_schema_to_public()

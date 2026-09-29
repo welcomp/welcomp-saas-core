@@ -3,21 +3,20 @@
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
-#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: welcomp-saas-core\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-28 17:11-0500\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
+"POT-Creation-Date: 2026-09-29 13:11-0500\n"
+"PO-Revision-Date: 2026-09-29 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: Español\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? "
-"1 : 2;\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
 #: .\permissions.py:9
 msgid "You do not have access to this tenant or are not authenticated."
 msgstr "No tiene acceso a este cliente o no está autenticado."
@@ -26,6 +25,16 @@ msgstr "No tiene acceso a este cliente o no está autenticado."
 msgid "Only members of this tenant can access this resource."
 msgstr "Solo los miembros de este cliente pueden acceder a este recurso."
 
-#: .\permissions.py:37
+#: .\permissions.py:42
+msgid "Only tenant viewers and higher roles can access this resource."
+msgstr ""
+"Solo los usuarios con rol de lector del cliente o superior pueden acceder a "
+"este recurso."
+
+#: .\permissions.py:57
+msgid "You need tenant operator permissions."
+msgstr "Necesitas permisos de operador del cliente."
+
+#: .\permissions.py:67
 msgid "You need tenant administrator permissions."
 msgstr "Necesitas permisos de administrador de cliente."

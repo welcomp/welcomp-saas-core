@@ -18,9 +18,12 @@ classifiers = [
     "Framework :: Django",
 ]
 dependencies = [
+  "Django>=4.2",
     "django-tenants",
     "channels",
     "channels-redis",
+  "djangorestframework",
+  "djangorestframework-simplejwt",
     "psycopg2-binary"
 ]
 
