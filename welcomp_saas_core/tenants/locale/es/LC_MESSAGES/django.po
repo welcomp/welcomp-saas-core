@@ -275,3 +275,47 @@ msgstr "dominio"
 #: .\models.py:42
 msgid "domains"
 msgstr "dominios"
+
+#: forms.py
+msgid "Tenant name"
+msgstr "Nombre del cliente"
+
+#: forms.py
+msgid "Schema name"
+msgstr "Nombre del esquema"
+
+#: forms.py admin.py
+msgid "Primary domain"
+msgstr "Dominio principal"
+
+#: forms.py
+msgid "Administrator email"
+msgstr "Correo electrónico del administrador"
+
+#: forms.py
+msgid "Administrator password"
+msgstr "Contraseña del administrador"
+
+#: forms.py
+msgid "Confirm administrator password"
+msgstr "Confirma la contraseña del administrador"
+
+#: forms.py
+msgid "Passwords do not match."
+msgstr "Las contraseñas no coinciden."
+
+#: admin.py forms.py
+msgid "Provision tenant"
+msgstr "Aprovisionar cliente"
+
+#: admin.py
+msgid "Tenant '%(name)s' was created with primary domain '%(domain)s'."
+msgstr "Se creó el cliente '%(name)s' con el dominio principal '%(domain)s'."
+
+#: services.py
+msgid "Tenant provisioning must be performed from the public schema."
+msgstr "El aprovisionamiento debe ejecutarse desde el esquema público."
+
+#: services.py
+msgid "Tenant provisioning failed. No resources were created."
+msgstr "Falló el aprovisionamiento. No se creó ningún recurso."

@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "welcomp-saas-core"
-version = "2.0.0"
+version = "2.1.0"
 authors = [
-  { name="Welcomp Tecnología", email="info@welcomp.com" },
+  { name="Welcomp Tecnología", email="welcomptecnologia@gmail.com" },
 ]
 description = "Reusable core for multi-tenant Django SaaS applications."
 readme = "README.md"
@@ -33,7 +33,7 @@ include = ["welcomp_saas_core*"]
 exclude = ["apps*", "config*"]
 
 [tool.setuptools.package-data]
-welcomp_saas_core = ["**/locale/**/*.po", "**/locale/**/*.mo"]
+welcomp_saas_core = ["**/locale/**/*.po", "**/locale/**/*.mo", "**/templates/**/*.html"]
 
 [tool.pytest.ini_options]
 # Módulo de configuración de Django utilizado por pytest-django.

@@ -1,0 +1,9 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+  {{ block.super }}
+  {% if request.user.is_superuser %}
+    <li><a href="{% url 'admin:tenants_client_provision' %}">{% translate "Provision tenant" %}</a></li>
+  {% endif %}
+{% endblock %}
