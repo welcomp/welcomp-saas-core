@@ -31,7 +31,7 @@ msgstr "Permisos"
 
 #: .\admin.py:129 .\models.py:89
 msgid "Tenant"
-msgstr "Inquilino"
+msgstr "Cliente"
 
 #: .\apps.py:10
 msgid "Users"
@@ -51,11 +51,11 @@ msgstr "Un superusuario debe tener is_superuser=True."
 
 #: .\models.py:60
 msgid "Platform administrator who is not bound to a tenant."
-msgstr "Administrador de la plataforma que no está asociado a un inquilino."
+msgstr "Administrador de la plataforma que no está asociado a un Cliente."
 
 #: .\models.py:65
 msgid "Tenant administrator with write access to tenant resources."
-msgstr "Administrador del inquilino con acceso de escritura a sus recursos."
+msgstr "Administrador del Cliente con acceso de escritura a sus recursos."
 
 #: .\models.py:70
 msgid "Tenant operator with permission to manage tenant resources."
@@ -77,7 +77,7 @@ msgstr "Dirección de correo electrónico"
 
 #: .\models.py:94
 msgid "The tenant this user belongs to."
-msgstr "Inquilino al que pertenece este usuario."
+msgstr "Cliente al que pertenece este usuario."
 
 #: .\models.py:98
 msgid "Public administrator"
@@ -89,17 +89,17 @@ msgstr "Permite acceder al sitio de administración pública."
 
 #: .\models.py:178 .\models.py:179
 msgid "Public administrators cannot be associated with a tenant."
-msgstr "Los administradores públicos no pueden estar asociados a un inquilino."
+msgstr "Los administradores públicos no pueden estar asociados a un Cliente."
 
 #: .\models.py:185
 msgid "Users with tenant roles must be associated with a tenant."
-msgstr "Los usuarios con roles de inquilino deben estar asociados a uno."
+msgstr "Los usuarios con roles de Cliente deben estar asociados a uno."
 
 #~ msgid "You do not have access to this tenant or are not authenticated."
-#~ msgstr "No tienes acceso a este inquilino o no has iniciado sesión."
+#~ msgstr "No tienes acceso a este Cliente o no has iniciado sesión."
 
 #~ msgid "Only members of this tenant can access this resource."
-#~ msgstr "Solo los miembros de este inquilino pueden acceder a este recurso."
+#~ msgstr "Solo los miembros de este Cliente pueden acceder a este recurso."
 
 #~ msgid "You need tenant administrator permissions."
-#~ msgstr "Necesitas permisos de administrador del inquilino."
+#~ msgstr "Necesitas permisos de administrador del Cliente."

@@ -233,11 +233,11 @@ msgstr "Administración de Django"
 
 #: .\utils.py:51
 msgid "Tenant"
-msgstr "Inquilino"
+msgstr "Cliente"
 
 #: .\utils.py:54
 msgid "The tenant this record belongs to."
-msgstr "Inquilino al que pertenece este registro."
+msgstr "Cliente al que pertenece este registro."
 
 #: .\utils.py:86
 msgid "Business records cannot be created or changed in the public schema."
@@ -266,7 +266,7 @@ msgstr "Este registro pertenece a un cliente diferente."
 
 #: .\utils.py:131
 msgid "Business records cannot be associated with the public tenant."
-msgstr "Los registros de negocio no pueden asociarse al inquilino público."
+msgstr "Los registros de negocio no pueden asociarse al Cliente público."
 
 #: .\viewsets.py:34
 msgid "An active tenant is required for this operation."

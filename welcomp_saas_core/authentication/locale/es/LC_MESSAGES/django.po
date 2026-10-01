@@ -19,8 +19,8 @@ msgstr ""
 
 #: .\middleware.py:87 .\middleware.py:107
 msgid "The token tenant does not match the active request tenant."
-msgstr "El inquilino del token no coincide con el inquilino de la solicitud."
+msgstr "El cliente del token no coincide con el cliente de la solicitud."
 
 #: .\middleware.py:94
 msgid "The token references an unknown tenant."
-msgstr "El token hace referencia a un inquilino desconocido."
+msgstr "El token hace referencia a un cliente desconocido."
