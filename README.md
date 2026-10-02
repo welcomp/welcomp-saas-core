@@ -404,6 +404,24 @@ python manage.py init_public_tenant --email admin@localhost
 
 Al finalizar, el comando informa la dirección del panel y el correo configurado. La contraseña se mantiene fuera de los logs.
 
+#### Dominio público
+
+El comando asocia un dominio al inquilino público (`--schema`, por defecto `public`). El dominio debe ser solo un hostname, sin protocolo, ruta ni puerto.
+
+- Modo interactivo: si omites `--domain`, pregunta `Public domain [localhost]:`; Enter o solo espacios usan `localhost`.
+- Modo no interactivo (despliegues y CI): indica `--domain` y no se pregunta nada.
+
+```bash
+python manage.py init_public_tenant --email admin@welcomp.net --domain dev-secunity.welcomp.net
+```
+
+Reglas al ejecutarlo varias veces:
+
+- Si el inquilino público no tiene dominio primario, el dominio indicado pasa a ser el primario.
+- Si ya tiene uno, el nuevo se añade como secundario y el primario no cambia.
+- Si el hostname ya está asociado al inquilino público, no se modifica nada.
+- Si el hostname pertenece a otro inquilino, el comando falla con un error y no lo reasigna.
+
 ---
 
 ## Aprovisionamiento de inquilinos y gestión de grupos

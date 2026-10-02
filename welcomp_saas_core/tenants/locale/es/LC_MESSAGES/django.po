@@ -33,10 +33,35 @@ msgstr "Clientes"
 
 #: .\management\commands\init_public_tenant.py:12
 msgid ""
-"Create the public tenant and localhost domain for the platform administrator."
+"Create the public tenant and its public domain for the platform administrator."
 msgstr ""
-"Crea el cliente público y el dominio localhost para el administrador de la "
+"Crea el cliente público y su dominio público para el administrador de la "
 "plataforma."
+
+#: .\management\commands\init_public_tenant.py
+#, python-format
+msgid ""
+"Invalid domain '%(domain)s'. Use only a hostname, without protocol, path, or "
+"port."
+msgstr ""
+"Dominio no válido '%(domain)s'. Usa solo un nombre de host, sin protocolo, "
+"ruta ni puerto."
+
+#: .\management\commands\init_public_tenant.py
+msgid "Public hostname (no protocol, path, or port). Prompted if omitted."
+msgstr ""
+"Nombre de host público (sin protocolo, ruta ni puerto). Se solicita si se "
+"omite."
+
+#: .\management\commands\init_public_tenant.py
+#, python-format
+msgid "Public domain [%(default)s]: "
+msgstr "Dominio público [%(default)s]: "
+
+#: .\management\commands\init_public_tenant.py
+#, python-format
+msgid "Domain '%(domain)s' already belongs to tenant '%(schema)s'."
+msgstr "El dominio '%(domain)s' ya pertenece al cliente '%(schema)s'."
 
 #: .\management\commands\init_public_tenant.py:24
 msgid "Enter a password for the public administrator: "
@@ -51,12 +76,12 @@ msgstr "La contraseña del administrador público no puede estar vacía."
 msgid ""
 "\n"
 "Setup complete.\n"
-"Public admin available at: http://localhost:8000/admin/\n"
+"Public admin available at: %(url)s\n"
 "Email: %(email)s"
 msgstr ""
 "\n"
 "Configuración completada.\n"
-"Administración pública disponible en: http://localhost:8000/admin/\n"
+"Administración pública disponible en: %(url)s\n"
 "Correo electrónico: %(email)s"
 
 #: .\management\commands\provision_tenant.py:13
