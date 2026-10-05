@@ -7,7 +7,7 @@ from welcomp_saas_core.tenants import services
 User = get_user_model()
 
 class Command(BaseCommand):
-    help = _('Create a tenant, domain, first administrator, groups, and permissions.')
+    help = _('Create a tenant, domain, first administrator, and groups.')
 
     def add_arguments(self, parser):
         parser.add_argument('--schema', required=True, help=_('Schema name for the new tenant.'))
@@ -32,8 +32,7 @@ class Command(BaseCommand):
                 'tenant_creating': _("Creating tenant '%(name)s' with schema '%(schema)s'..."),
                 'domain_created': _("Domain '%(domain)s' created and linked."),
                 'admin_created': _("Administrator '%(email)s' created and linked to tenant '%(name)s'."),
-                'tenant_schema_selected': _("Switching to schema '%(schema)s' to create groups and permissions..."),
-                'admin_permissions_assigned': _("Administrator permissions assigned to group '%(group)s'."),
+                'tenant_schema_selected': _("Switching to schema '%(schema)s' to create groups..."),
                 'user_groups_assigned': _("User '%(email)s' added to tenant groups '%(admin_group)s' and '%(member_group)s'."),
                 'public_schema_restored': _("Restored the 'public' schema context."),
             }

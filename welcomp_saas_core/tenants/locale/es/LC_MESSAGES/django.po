@@ -147,13 +147,8 @@ msgstr ""
 
 #: .\management\commands\provision_tenant.py:74
 #, python-format
-msgid "Switching to schema '%(schema)s' to create groups and permissions..."
-msgstr "Cambiando al esquema '%(schema)s' para crear grupos y permisos..."
-
-#: .\management\commands\provision_tenant.py:96
-#, python-format
-msgid "Administrator permissions assigned to group '%(group)s'."
-msgstr "Se asignaron permisos de administración al grupo '%(group)s'."
+msgid "Switching to schema '%(schema)s' to create groups..."
+msgstr "Cambiando al esquema '%(schema)s' para crear grupos..."
 
 #: .\management\commands\provision_tenant.py:103
 #, python-format

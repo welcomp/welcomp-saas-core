@@ -1,6 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group, Permission
-from django.contrib.contenttypes.models import ContentType
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 try:
     from django.core.validators import DomainNameValidator
@@ -181,17 +180,6 @@ def provision_tenant(
             operator_group, operator_group_created = Group.objects.get_or_create(name=User.TENANT_OPERATOR_ROLE)
             viewer_group, viewer_group_created = Group.objects.get_or_create(name=User.TENANT_VIEWER_ROLE)
             member_group, member_group_created = Group.objects.get_or_create(name=User.TENANT_MEMBER_ROLE)
-
-            content_types = ContentType.objects.filter(
-                app_label='users',
-                model='customuser',
-            ) | ContentType.objects.filter(
-                app_label='auth',
-                model='group',
-            )
-            admin_group.permissions.set(Permission.objects.filter(content_type__in=content_types))
-            if progress_callback:
-                progress_callback('admin_permissions_assigned', {'group': User.TENANT_ADMIN_ROLE})
 
             admin_user.groups.add(admin_group, member_group)
             if progress_callback:

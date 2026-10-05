@@ -229,6 +229,49 @@ django-admin compilemessages
 
 El proyecto consumidor debe tener `USE_I18N` activado y seleccionar el idioma mediante el middleware de idioma de Django o `translation.activate()`.
 
+### Personalizar las etiquetas visibles de tenant y dominio
+
+El proyecto consumidor puede usar sus propios términos en la interfaz sin cambiar las clases `Client` y `Domain`, sus tablas, relaciones ni la configuración de `django-tenants`. Para ello, agrega un catálogo de traducciones propio. Configura la ruta del catálogo en `settings.py`:
+
+```python
+LOCALE_PATHS = [BASE_DIR / "locale"]
+```
+
+En `locale/es/LC_MESSAGES/django.po`, agrega o ajusta las traducciones de las etiquetas que quieras mostrar:
+
+```po
+msgid "Tenants"
+msgstr "Zonas"
+
+msgid "tenant"
+msgstr "Zona"
+
+msgid "tenants"
+msgstr "Zonas"
+
+msgid "domain"
+msgstr "Conjunto"
+
+msgid "domains"
+msgstr "Conjuntos"
+
+msgid "Tenant name (for example, 'School 1')."
+msgstr "Nombre de la zona (por ejemplo, 'Zona 1')."
+
+msgid "Primary domain"
+msgstr "Conjunto principal"
+```
+
+Los `msgid` deben coincidir exactamente con los textos fuente del core. Cada etiqueta, ayuda o mensaje es una traducción independiente; por ejemplo, cambiar `tenant` no cambia automáticamente frases como `Tenant name`. El catálogo del proyecto consumidor tiene prioridad sobre las traducciones de las apps instaladas.
+
+Compila el catálogo después de editarlo:
+
+```bash
+django-admin compilemessages
+```
+
+La etiqueta es solo visual: `Domain` sigue almacenando un dominio o hostname, como `cliente.ejemplo.com`, usado para resolver el tenant. El término personalizado no cambia el dato esperado ni el comportamiento del sistema. Asegúrate de que la etiqueta elegida y su texto de ayuda sean claros para quien introduzca ese valor. Esta personalización no requiere migraciones de base de datos.
+
 ---
 
 ## Configuración rápida
@@ -471,8 +514,9 @@ Este comando realiza lo siguiente:
 - crea el usuario administrador del inquilino
 - cambia al esquema del inquilino
 - crea los grupos `tenant_admin`, `tenant_operator`, `tenant_viewer` y el grupo legado `tenant_member`
-- asigna los permisos de administración al grupo `tenant_admin`
 - agrega al usuario administrador a los grupos `tenant_admin` y `tenant_member`
+
+El aprovisionamiento no asigna permisos de Django a ninguno de esos grupos. En particular, `tenant_admin` queda sin permisos al crearse. El proyecto consumidor debe definir qué modelos y acciones puede administrar cada rol.
 
 La lógica real ya está implementada en el comando de gestión del paquete y es la referencia correcta para este flujo.
 
@@ -496,7 +540,7 @@ Las reglas clave son:
 - `tenant_admin` debe pertenecer a un inquilino
 - `tenant_operator` y `tenant_viewer` deben pertenecer a un inquilino
 - `tenant_member` se conserva como rol legado de solo lectura
-- los permisos reales viven en `Group.permissions`
+- los permisos de Django se gestionan mediante `Group.permissions`, pero el core no los preasigna durante el aprovisionamiento
 - `is_tenant_admin`, `is_tenant_operator`, `is_tenant_viewer` e `is_tenant_member` reflejan roles explícitos y su jerarquía
 
 Ejemplo:
@@ -515,6 +559,8 @@ user.groups.add(operator_group)
 ```
 
 Asigna únicamente el rol que corresponda al usuario. Los permisos de Django que necesite cada rol deben limitarse a las operaciones del negocio; evita conceder `Permission.objects.all()` de forma indiscriminada.
+
+El aprovisionamiento del core crea los grupos sin permisos. Después de crear el inquilino, el proyecto consumidor puede asignar explícitamente a cada grupo los permisos que requiera su aplicación. No dependas de que `tenant_admin` tenga permisos sobre usuarios, grupos u otros modelos por defecto.
 
 ---
 

@@ -62,7 +62,7 @@ class TestTenantProvisioningAdmin:
         assert not User.objects.filter(email=data['admin_email']).exists()
         assert not schema_exists(data['schema_name'])
 
-    def test_superuser_creates_tenant_domain_admin_groups_and_permissions(self):
+    def test_superuser_creates_tenant_domain_admin_groups_without_permissions(self):
         data = tenant_data()
         response = self.post_form(data)
 
@@ -88,9 +88,7 @@ class TestTenantProvisioningAdmin:
             group_names = set(user.groups.values_list('name', flat=True))
             admin_group = Group.objects.get(name=User.TENANT_ADMIN_ROLE)
             assert group_names == {User.TENANT_ADMIN_ROLE, User.TENANT_MEMBER_ROLE}
-            assert admin_group.permissions.filter(
-                content_type__app_label__in=('users', 'auth'),
-            ).exists()
+            assert not admin_group.permissions.exists()
 
     def test_non_superuser_cannot_open_or_submit_provisioning_form(self):
         data = tenant_data()
