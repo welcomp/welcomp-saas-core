@@ -2,7 +2,7 @@ import logging
 
 from django import forms
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.db import connection, models
 from django.contrib import admin
 from django.http import HttpRequest
@@ -148,6 +148,41 @@ class TenantScopedAdminMixin(admin.ModelAdmin):
             )
             return qs.none()
         return qs.filter(tenant=tenant)
+
+    @staticmethod
+    def _model_has_field(model, field_name):
+        try:
+            model._meta.get_field(field_name)
+        except FieldDoesNotExist:
+            return False
+        return True
+
+    def _scope_related_queryset(self, queryset, request):
+        tenant = getattr(request, "tenant", None)
+        public_schema_name = getattr(settings, "PUBLIC_SCHEMA_NAME", "public")
+        if (
+            tenant is None
+            or getattr(tenant, "pk", None) is None
+            or getattr(tenant, "schema_name", None) == public_schema_name
+        ):
+            return queryset.none()
+
+        queryset = queryset.filter(tenant=tenant.pk)
+        user = getattr(request, "user", None)
+        if not getattr(user, "is_superuser", False) and self._model_has_field(queryset.model, "is_superuser"):
+            queryset = queryset.exclude(is_superuser=True)
+        return queryset
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        related_model = db_field.remote_field.model
+        if self._model_has_field(related_model, "tenant"):
+            queryset = kwargs.get("queryset")
+            if queryset is None:
+                queryset = self.get_field_queryset(kwargs.get("using"), db_field, request)
+            if queryset is None:
+                queryset = related_model._default_manager.using(kwargs.get("using")).all()
+            kwargs["queryset"] = self._scope_related_queryset(queryset, request)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     def _apply_tenant_lock(self, form, tenant):
         if not tenant:
