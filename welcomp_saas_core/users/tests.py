@@ -6,10 +6,11 @@ from types import SimpleNamespace
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import OperationalError, connection
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.utils import timezone
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.utils import get_public_schema_name, schema_context
 
@@ -281,7 +282,7 @@ class PublicAdminTenantSaveTests(TestCase):
         self.tenant = Client(schema_name='public_admin_target', name='Target tenant')
         self.tenant.auto_create_schema = False
         self.tenant.save()
-        self.public_admin = SimpleNamespace(is_superuser=False, is_public_admin=True)
+        self.public_admin = SimpleNamespace(is_authenticated=True, is_superuser=False, is_public_admin=True)
         self.request = SimpleNamespace(user=self.public_admin, tenant=None)
         self.admin = CustomUserAdmin(self.user_model, AdminSite())
 
@@ -318,6 +319,118 @@ class PublicAdminTenantSaveTests(TestCase):
 
         user.refresh_from_db()
         self.assertIsNone(user.tenant_id)
+
+
+class UserPersonalInformationTests(SimpleTestCase):
+    def test_phone_validation(self):
+        field = get_user_model()._meta.get_field('phone_number')
+        for phone in ('', '+573001234567', '+123456789012345'):
+            self.assertEqual(field.clean(phone, None), phone)
+        for phone in ('3001234567', '+012345', '+57 3001234567', '+1234567890123456', '+123\n'):
+            with self.subTest(phone=phone), self.assertRaises(ValidationError):
+                field.clean(phone, None)
+
+    def test_greeting_preference_and_fallback(self):
+        User = get_user_model()
+        for source, first, preferred, expected in (
+            ('first_name', 'Ana', 'Anita', 'Ana'),
+            ('preferred_name', 'Ana', 'Anita', 'Anita'),
+            ('first_name', '', 'Anita', 'Anita'),
+            ('preferred_name', 'Ana', '', 'Ana'),
+            ('preferred_name', '  ', '', ''),
+            ('first_name', '', '', ''),
+        ):
+            with self.subTest(source=source, first=first, preferred=preferred):
+                user = User(email='not-a-name@example.com', first_name=first,
+                            preferred_name=preferred, greeting_name_source=source)
+                self.assertEqual(user.greeting_name, expected)
+
+
+class UserPersonalInformationPersistenceTests(TestCase):
+    def test_personal_data_remains_optional(self):
+        user = get_user_model().objects.create_user(email='optional@example.com')
+        user.refresh_from_db()
+        self.assertEqual(user.preferred_name, '')
+        self.assertEqual(user.phone_number, '')
+        self.assertIsNone(user.phone_verified_at)
+        self.assertEqual(user.greeting_name_source, 'first_name')
+        self.assertEqual(user.greeting_name, '')
+
+    def test_phone_change_invalidates_verification_even_with_update_fields(self):
+        user = get_user_model().objects.create_user(
+            email='phone@example.com', phone_number='+573001234567', phone_verified_at=timezone.now(),
+        )
+        for update_fields in (['phone_number'], None):
+            user.phone_verified_at = timezone.now()
+            user.save(update_fields=['phone_verified_at'])
+            user.phone_number = '+573009876543' if update_fields else ''
+            user.save(update_fields=update_fields)
+            user.refresh_from_db()
+            self.assertIsNone(user.phone_verified_at)
+
+    def test_unchanged_phone_retains_verification(self):
+        verified_at = timezone.now()
+        user = get_user_model().objects.create_user(
+            email='verified@example.com', phone_number='+573001234567', phone_verified_at=verified_at,
+        )
+        user.preferred_name = 'Ana'
+        user.save()
+        user.refresh_from_db()
+        self.assertEqual(user.phone_verified_at, verified_at)
+
+    def test_direct_save_rejects_invalid_phone(self):
+        with self.assertRaises(ValidationError):
+            get_user_model().objects.create_user(email='invalid@example.com', phone_number='12345')
+
+
+class UserPersonalInformationAdminTests(TestCase):
+    def setUp(self):
+        self.User = get_user_model()
+        self.tenant = Client(name='Own', schema_name='personal_admin_own')
+        self.tenant.auto_create_schema = False
+        self.tenant.save()
+        other = Client(name='Other', schema_name='personal_admin_other')
+        other.auto_create_schema = False
+        other.save()
+        self.own_user = self.User.objects.create_user(email='own-personal@example.com', tenant=self.tenant)
+        self.other_user = self.User.objects.create_user(email='other-personal@example.com', tenant=other)
+        self.platform_admin = self.User.objects.create_user(email='platform-personal@example.com', is_public_admin=True)
+        self.superuser = self.User.objects.create_superuser(email='super-personal@example.com', tenant=self.tenant)
+        self.request = RequestFactory().get('/admin/users/customuser/')
+        self.request.tenant = self.tenant
+        self.request.user = SimpleNamespace(is_authenticated=True, is_superuser=False,
+                                            is_public_admin=False, is_tenant_admin=True)
+        self.admin = CustomUserAdmin(self.User, AdminSite())
+
+    def test_tenant_admin_only_sees_own_non_privileged_users(self):
+        with patch('welcomp_saas_core.users.admin.connection', SimpleNamespace(schema_name=self.tenant.schema_name)):
+            self.assertEqual(list(self.admin.get_queryset(self.request)), [self.own_user])
+            for user in (self.other_user, self.platform_admin, self.superuser):
+                self.assertFalse(self.admin.has_view_permission(self.request, user))
+                self.assertFalse(self.admin.has_change_permission(self.request, user))
+                self.assertFalse(self.admin.has_delete_permission(self.request, user))
+                with self.assertRaises(PermissionDenied):
+                    self.admin.save_model(self.request, user, form=None, change=True)
+
+    def test_personal_fields_are_present_and_verification_is_readonly(self):
+        with patch('welcomp_saas_core.users.admin.connection', SimpleNamespace(schema_name=self.tenant.schema_name)):
+            fields = [field for _, options in self.admin.get_fieldsets(self.request, self.own_user)
+                      for field in options['fields']]
+            form = self.admin.get_form(self.request, self.own_user)
+        for field in ('preferred_name', 'greeting_name_source', 'phone_number', 'phone_verified_at'):
+            self.assertIn(field, fields)
+        self.assertIn('phone_verified_at', self.admin.get_readonly_fields(self.request, self.own_user))
+        self.assertNotIn('phone_verified_at', form.base_fields)
+
+    def test_reassigning_foreign_user_in_memory_does_not_bypass_admin_guard(self):
+        self.other_user.tenant = self.tenant
+        self.other_user.preferred_name = 'Changed'
+        with patch('welcomp_saas_core.users.admin.connection', SimpleNamespace(schema_name=self.tenant.schema_name)):
+            with self.assertRaises(PermissionDenied):
+                self.admin.save_model(self.request, self.other_user, form=None, change=True)
+        self.other_user.refresh_from_db()
+        self.assertEqual(self.other_user.preferred_name, '')
+        self.assertNotEqual(self.other_user.tenant_id, self.tenant.pk)
 
 
 class TenantPermissionBackendTests(TenantTestCase):

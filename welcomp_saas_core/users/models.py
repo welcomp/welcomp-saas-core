@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.core.validators import RegexValidator
+from django.db import models, router
 from django.utils.translation import gettext_lazy as _
 
 
@@ -84,6 +85,24 @@ class CustomUser(AbstractUser):
     username = None
     email = models.EmailField(_("Email address"), unique=True)
 
+    preferred_name = models.CharField(_("Preferred name"), max_length=100, blank=True)
+    phone_number = models.CharField(
+        _("Phone number"),
+        max_length=16,
+        blank=True,
+        validators=[RegexValidator(
+            regex=r"\A\+[1-9][0-9]{1,14}\Z",
+            message=_("Enter an international phone number in E.164 format, such as +573001234567."),
+        )],
+    )
+    phone_verified_at = models.DateTimeField(_("Phone verified at"), null=True, blank=True)
+    greeting_name_source = models.CharField(
+        _("Greeting name source"),
+        max_length=14,
+        choices=(("first_name", _("First name")), ("preferred_name", _("Preferred name"))),
+        default="first_name",
+    )
+
     tenant = models.ForeignKey(
         settings.TENANT_MODEL,
         verbose_name=_("Tenant"),
@@ -104,6 +123,14 @@ class CustomUser(AbstractUser):
     REQUIRED_FIELDS = []
 
     objects = CustomUserManager()
+
+    @property
+    def greeting_name(self):
+        first_name = (self.first_name or "").strip()
+        preferred_name = (self.preferred_name or "").strip()
+        if self.greeting_name_source == "preferred_name":
+            return preferred_name or first_name
+        return first_name or preferred_name
 
     @classmethod
     def normalize_role_name(cls, role_name):
@@ -169,6 +196,8 @@ class CustomUser(AbstractUser):
 
     def clean(self):
         super().clean()
+        self._meta.get_field("phone_number").clean(self.phone_number, self)
+        self._meta.get_field("greeting_name_source").clean(self.greeting_name_source, self)
 
         if self.is_superuser:
             return
@@ -187,6 +216,16 @@ class CustomUser(AbstractUser):
 
     def save(self, *args, **kwargs):
         self.clean()
+        update_fields = kwargs.get("update_fields")
+        if not self._state.adding and (update_fields is None or "phone_number" in update_fields):
+            using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+            previous_phone = type(self)._base_manager.using(using).values_list(
+                "phone_number", flat=True
+            ).get(pk=self.pk)
+            if previous_phone != self.phone_number:
+                self.phone_verified_at = None
+                if update_fields is not None:
+                    kwargs["update_fields"] = set(update_fields) | {"phone_verified_at"}
         return super().save(*args, **kwargs)
 
     def __str__(self):
